@@ -75,6 +75,7 @@ ui.addEventListener('mousedown', e => {
   }
   if (!hit) { setSel([]); renderProps(); drag = { mode: 'band', x0: mx, y0: my, x1: mx, y1: my, add: [] }; return; }
   if (!selected().includes(hit)) { setSel([hit]); renderProps(); }
+  showTab('props');
   drag = { mode: 'move', group: selected().map(s => [s, s.x, s.y]), mx, my };
 });
 window.addEventListener('mousemove', e => {
@@ -87,7 +88,7 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mouseup', () => {
   if (!drag) return;
-  if (drag.mode === 'create') { const r = normRect(drag); if (r.w >= 16 && r.h >= 16) { const s = mkSection(S.arm, r.x, r.y, r.w, r.h); S.sections.push(s); S.sel = s; } if (!window.event || !window.event.shiftKey) armType(null); renderProps(); }
+  if (drag.mode === 'create') { const r = normRect(drag); if (r.w >= 16 && r.h >= 16) { const s = mkSection(S.arm, r.x, r.y, r.w, r.h); S.sections.push(s); setSel([s]); showTab('props'); } if (!window.event || !window.event.shiftKey) armType(null); renderProps(); }
   if (drag.mode === 'band') renderProps();
   drag = null; save(); if (S.sel && !S.multi.length) renderPropsValues();
 });
@@ -129,53 +130,76 @@ async function readImage(file) { // downscale big images so layouts stay saveabl
 
 // ---------- palette & properties ----------
 function armType(t) { S.arm = t; document.querySelectorAll('#palette button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ui.style.cursor = t ? 'crosshair' : 'default'; }
+function showTab(name) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name)); document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name)); }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+const GROUP_ORDER = ['이미지', '데이터', '스펙트럼', '생성', '공통'];
 function buildPalette() {
-  const pal = $('palette'); pal.innerHTML = ''; const groups = {};
-  for (const [t, d] of Object.entries(SECTIONS)) (groups[d.group] = groups[d.group] || []).push([t, d]);
-  for (const [gname, items] of Object.entries(groups)) { const h = document.createElement('div'); h.className = 'group'; h.textContent = gname; pal.appendChild(h); for (const [t, d] of items) { const b = document.createElement('button'); b.textContent = d.label; b.dataset.t = t; b.onclick = () => armType(S.arm === t ? null : t); pal.appendChild(b); } }
-}
-function renderProps() {
-  const box = $('props'); const s = S.sel;
-  if (!s) { box.className = 'hint'; box.innerHTML = '칸을 선택하면 설정이 나와요.'; return; }
-  box.className = ''; box.innerHTML = '';
-  if (S.multi.length) {
-    const sel = selected(); box.innerHTML = `<div class="hint"><b>${sel.length}개 칸 선택됨</b><br>드래그로 같이 이동 · 방향키로 미세 이동 · Ctrl+D 복제 · Delete 삭제 · Ctrl+Z 되돌리기</div>`;
-    const del = document.createElement('button'); del.className = 'danger'; del.textContent = `선택한 ${sel.length}개 삭제`; del.onclick = () => { S.sections = S.sections.filter(s => !sel.includes(s)); setSel([]); renderProps(); save(); toast(`칸 ${sel.length}개 삭제 (Ctrl+Z로 되돌리기)`); };
-    const all = document.createElement('button'); all.textContent = '전체 선택'; all.onclick = () => { setSel([...S.sections]); renderProps(); };
-    const none = document.createElement('button'); none.textContent = '선택 해제'; none.onclick = () => { setSel([]); renderProps(); };
-    const row = document.createElement('div'); row.className = 'row'; row.append(del, all, none); box.appendChild(row); return;
+  const pal = $('palette'); pal.innerHTML = ''; const q = ($('palSearch').value || '').trim().toLowerCase(); const groups = {};
+  for (const [t, d] of Object.entries(SECTIONS)) { if (q && !(d.label + ' ' + t).toLowerCase().includes(q)) continue; (groups[d.group] = groups[d.group] || []).push([t, d]); }
+  const names = Object.keys(groups).sort((a, b) => (GROUP_ORDER.indexOf(a) + 99) % 99 - (GROUP_ORDER.indexOf(b) + 99) % 99);
+  for (const gname of names) {
+    const gw = document.createElement('div'); gw.className = 'pgroup'; gw.innerHTML = `<div class="gname">${gname} · ${groups[gname].length}</div>`; const grid = document.createElement('div'); grid.className = 'palette-grid';
+    for (const [t, d] of groups[gname]) { const m = d.label.match(/^(.*?)\s*(?:\((.*)\))?\s*(?:—.*)?$/); const b = document.createElement('button'); b.dataset.t = t; b.title = d.label; b.innerHTML = `${m[1]}<small>${m[2] || '&nbsp;'}</small>`; b.onclick = () => { armType(S.arm === t ? null : t); if (S.arm) toast('화면에 드래그해서 칸을 그리세요 (Esc 취소)'); }; grid.appendChild(b); }
+    gw.appendChild(grid); pal.appendChild(gw);
   }
-  const head = document.createElement('div'); head.className = 'row';
-  const typeSel = document.createElement('select'); for (const [t, d] of Object.entries(SECTIONS)) { const o = document.createElement('option'); o.value = t; o.textContent = d.label; typeSel.appendChild(o); } typeSel.value = s.type;
-  typeSel.onchange = () => { s.type = typeSel.value; s.props = { ...JSON.parse(JSON.stringify(SECTIONS[s.type].defaults)), ...(s.props.src ? { src: s.props.src } : {}) }; state.delete(s.id); renderProps(); save(); };
-  head.appendChild(typeSel); box.appendChild(head);
-  const geo = document.createElement('div'); geo.className = 'row';
-  ['x', 'y', 'w', 'h'].forEach(k => { const i = document.createElement('input'); i.type = 'number'; i.title = k; i.dataset.geo = k; i.value = Math.round(s[k]); i.oninput = () => { s[k] = +i.value; state.delete(s.id); save(); }; geo.appendChild(i); });
+  if (!names.length) pal.innerHTML = '<div class="empty">검색 결과가 없어요</div>';
+}
+$('palSearch').oninput = buildPalette;
+const shortLabel = t => (SECTIONS[t].label.split(' (')[0]).split(' —')[0];
+function propKindGroup(kind) { if (kind === 'text' || kind === 'textarea' || kind === 'image' || kind === 'images') return 'content'; if (kind === 'bool') return 'toggle'; if (kind === 'color') return 'color'; return 'tune'; }
+function renderProps() {
+  const box = $('props'); const s = S.sel; const badge = $('selBadge');
+  const n = selected().length; badge.hidden = !n; badge.textContent = n;
+  if (!s) { box.innerHTML = '<div class="empty"><div class="big">▢</div>화면에서 칸을 클릭하면<br>여기서 내용·색·효과를 바꿀 수 있어요.</div>'; return; }
+  box.innerHTML = '';
+  if (S.multi.length) {
+    const sel = selected(); box.innerHTML = `<div class="phead"><div class="tname">${sel.length}개 칸 선택됨</div></div><div class="hint" style="margin-bottom:10px">드래그로 같이 이동 · 방향키 미세 이동 · Ctrl+D 복제 · Del 삭제 · Ctrl+Z 되돌리기</div>`;
+    const row = document.createElement('div'); row.className = 'acts'; row.style.gridTemplateColumns = '1fr 1fr 1fr';
+    [['전체 선택', '', () => setSel([...S.sections])], ['선택 해제', '', () => setSel([])], [`${sel.length}개 삭제`, 'danger', () => { S.sections = S.sections.filter(q => !sel.includes(q)); setSel([]); save(); toast(`칸 ${sel.length}개 삭제 (Ctrl+Z로 되돌리기)`); }]].forEach(([l, c, f]) => { const b = document.createElement('button'); b.textContent = l; b.className = c; b.onclick = () => { f(); renderProps(); }; row.appendChild(b); });
+    box.appendChild(row); return;
+  }
+  // header: type + geometry + actions
+  const head = document.createElement('div'); head.className = 'phead'; head.innerHTML = `<div class="tname">${shortLabel(s.type)}</div>`; box.appendChild(head);
+  const typeSel = document.createElement('select'); for (const [t] of Object.entries(SECTIONS)) { const o = document.createElement('option'); o.value = t; o.textContent = shortLabel(t); typeSel.appendChild(o); } typeSel.value = s.type; typeSel.title = '섹션 종류 바꾸기';
+  typeSel.onchange = () => { s.type = typeSel.value; s.props = { ...JSON.parse(JSON.stringify(SECTIONS[s.type].defaults)), ...(s.props.src ? { src: s.props.src } : {}), ...(s.props.srcs ? { srcs: s.props.srcs } : {}) }; state.delete(s.id); renderProps(); save(); };
+  const tr = document.createElement('div'); tr.className = 'row'; tr.appendChild(typeSel); box.appendChild(tr);
+  const geo = document.createElement('div'); geo.className = 'geo';
+  [['x', 'X'], ['y', 'Y'], ['w', 'W'], ['h', 'H']].forEach(([k, l]) => { const lb = document.createElement('label'); lb.innerHTML = `<span>${l}</span>`; const i = document.createElement('input'); i.type = 'number'; i.dataset.geo = k; i.value = Math.round(s[k]); i.oninput = () => { s[k] = +i.value; state.delete(s.id); save(); }; lb.appendChild(i); geo.appendChild(lb); });
   box.appendChild(geo);
-  const order = document.createElement('div'); order.className = 'row';
-  [['맨 앞', () => { S.sections = S.sections.filter(q => q !== s).concat([s]); }], ['맨 뒤', () => { S.sections = [s].concat(S.sections.filter(q => q !== s)); }], ['초기화', () => state.delete(s.id)], ['삭제', () => { S.sections = S.sections.filter(q => q !== s); S.sel = null; }]].forEach(([l, f]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { f(); renderProps(); save(); }; order.appendChild(b); });
-  box.appendChild(order);
-  for (const [key, val] of Object.entries(s.props)) {
-    const kind = PROP_UI[key]; if (!kind) continue;
-    const row = document.createElement('div'); row.className = 'prop'; const lab = document.createElement('label'); lab.textContent = (typeof PROP_LABEL !== 'undefined' && PROP_LABEL[key]) || key; lab.title = key; row.appendChild(lab);
-    let inp;
-    if (kind === 'text') { inp = document.createElement('input'); inp.type = 'text'; inp.value = val; inp.oninput = () => { s.props[key] = inp.value; save(); }; }
-    else if (kind === 'textarea') { inp = document.createElement('textarea'); inp.value = val; inp.oninput = () => { s.props[key] = inp.value; save(); }; }
-    else if (kind === 'bool') { inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!val; inp.style.justifySelf = 'start'; inp.onchange = () => { s.props[key] = inp.checked; save(); }; }
-    else if (kind === 'color') { inp = document.createElement('input'); inp.type = 'color'; inp.value = val || '#000000'; inp.oninput = () => { s.props[key] = inp.value; save(); }; }
-    else if (kind === 'images') { // several images, shown in order; drag thumbnails to reorder
-      inp = document.createElement('div'); inp.className = 'imglist'; const arr = s.props[key] = Array.isArray(val) ? val : [];
-      arr.forEach((src, i) => { const c = document.createElement('div'); c.className = 'thumb'; c.draggable = true; const im = document.createElement('img'); im.src = src; const n = document.createElement('span'); n.textContent = i + 1; const x = document.createElement('button'); x.textContent = '✕'; x.title = '빼기'; x.onclick = () => { arr.splice(i, 1); state.delete(s.id); renderProps(); save(); };
-        c.ondragstart = ev => ev.dataTransfer.setData('text/idx', i); c.ondragover = ev => ev.preventDefault(); c.ondrop = ev => { ev.preventDefault(); ev.stopPropagation(); const from = +ev.dataTransfer.getData('text/idx'); if (isNaN(from)) return; const [m] = arr.splice(from, 1); arr.splice(i, 0, m); state.delete(s.id); renderProps(); save(); };
-        c.append(im, n, x); inp.appendChild(c); });
-      const add = document.createElement('button'); add.className = 'addimg'; add.textContent = '+ 이미지 추가 (여러 장 선택 가능)'; add.onclick = () => { const fi = $('imgIn'); fi.multiple = true; fi.onchange = async () => { for (const f of fi.files) arr.push(await readImage(f)); fi.value = ''; fi.multiple = false; state.delete(s.id); renderProps(); save(); toast(`이미지 ${arr.length}장`); }; fi.click(); };
-      const clr = document.createElement('button'); clr.textContent = '전부 빼기'; clr.onclick = () => { arr.length = 0; state.delete(s.id); renderProps(); save(); };
-      inp.append(add); if (arr.length) inp.append(clr);
+  const acts = document.createElement('div'); acts.className = 'acts';
+  [['⤒ 앞으로', '', () => { S.sections = S.sections.filter(q => q !== s).concat([s]); }], ['⤓ 뒤로', '', () => { S.sections = [s].concat(S.sections.filter(q => q !== s)); }], ['⧉ 복제', '', () => { const c = mkSection(s.type, s.x + 12, s.y + 12, s.w, s.h, JSON.parse(JSON.stringify(s.props))); S.sections.push(c); setSel([c]); }], ['삭제', 'danger', () => { S.sections = S.sections.filter(q => q !== s); setSel([]); }]].forEach(([l, c, f]) => { const b = document.createElement('button'); b.textContent = l; b.className = c; b.onclick = () => { f(); renderProps(); save(); }; acts.appendChild(b); });
+  box.appendChild(acts);
+  // grouped props
+  const groups = { content: [], tune: [], toggle: [], color: [] };
+  for (const [key, val] of Object.entries(s.props)) { const kind = PROP_UI[key]; if (!kind) continue; groups[propKindGroup(kind)].push([key, val, kind]); }
+  const titles = { content: '내용 (글자·가사·이미지)', tune: '동작·크기', toggle: '효과 켜기/끄기', color: '색' };
+  const lab = key => (typeof PROP_LABEL !== 'undefined' && PROP_LABEL[key]) || key;
+  for (const g of ['content', 'tune', 'toggle', 'color']) {
+    if (!groups[g].length) continue;
+    const det = document.createElement('details'); det.className = 'pg'; det.open = g !== 'color' || groups[g].length <= 4; det.innerHTML = `<summary>${titles[g]}</summary>`;
+    const body = document.createElement('div'); body.className = g === 'toggle' ? 'toggles' : g === 'color' ? 'colors' : '';
+    for (const [key, val, kind] of groups[g]) {
+      if (g === 'toggle') { const l = document.createElement('label'); l.className = 'sw'; const i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!val; i.onchange = () => { s.props[key] = i.checked; save(); }; l.append(i, lab(key)); body.appendChild(l); continue; }
+      if (g === 'color') { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'color'; i.value = val || '#000000'; i.oninput = () => { s.props[key] = i.value; save(); }; l.append(i, lab(key)); body.appendChild(l); continue; }
+      const row = document.createElement('div'); row.className = 'prop'; const l = document.createElement('label'); l.textContent = lab(key); l.title = key; row.appendChild(l);
+      let inp;
+      if (kind === 'text') { inp = document.createElement('input'); inp.type = 'text'; inp.value = val; inp.oninput = () => { s.props[key] = inp.value; save(); }; }
+      else if (kind === 'textarea') { inp = document.createElement('textarea'); inp.value = val; inp.placeholder = /lyric/i.test(key) ? '한 줄에 한 소절씩 붙여 넣으세요' : ''; inp.oninput = () => { s.props[key] = inp.value; save(); }; }
+      else if (kind === 'images') {
+        inp = document.createElement('div'); inp.className = 'imglist'; const arr = s.props[key] = Array.isArray(val) ? val : [];
+        arr.forEach((src, i) => { const c = document.createElement('div'); c.className = 'thumb'; c.draggable = true; const im = document.createElement('img'); im.src = src.startsWith('gen:') ? (typeof moodSrc === 'function' ? moodSrc(src) : '') : src; const nn = document.createElement('span'); nn.textContent = i + 1; const x = document.createElement('button'); x.textContent = '✕'; x.title = '빼기'; x.onclick = () => { arr.splice(i, 1); state.delete(s.id); renderProps(); save(); };
+          c.ondragstart = ev => ev.dataTransfer.setData('text/idx', i); c.ondragover = ev => ev.preventDefault(); c.ondrop = ev => { ev.preventDefault(); ev.stopPropagation(); const from = +ev.dataTransfer.getData('text/idx'); if (isNaN(from)) return; const [m] = arr.splice(from, 1); arr.splice(i, 0, m); state.delete(s.id); renderProps(); save(); };
+          c.append(im, nn, x); inp.appendChild(c); });
+        const add = document.createElement('button'); add.className = 'primary'; add.textContent = '+ 이미지 추가 (여러 장 가능)'; add.onclick = () => { const fi = $('imgIn'); fi.multiple = true; fi.onchange = async () => { for (const f of fi.files) arr.push(await readImage(f)); fi.value = ''; fi.multiple = false; state.delete(s.id); renderProps(); save(); toast(`이미지 ${arr.length}장`); }; fi.click(); };
+        inp.append(add); if (arr.length) { const clr = document.createElement('button'); clr.className = 'ghost'; clr.textContent = '전부 빼기'; clr.onclick = () => { arr.length = 0; state.delete(s.id); renderProps(); save(); }; inp.append(clr); }
+        l.innerHTML = `${lab(key)} <b>${arr.length}장 · 끌어서 순서 변경</b>`;
+      }
+      else if (kind === 'image') { inp = document.createElement('div'); inp.className = 'imgbox'; const im = document.createElement('img'); if (val) im.src = val.startsWith('gen:') && typeof moodSrc === 'function' ? moodSrc(val) : val; const b = document.createElement('button'); b.textContent = val ? '바꾸기' : '이미지 넣기'; b.onclick = () => { const fi = $('imgIn'); fi.onchange = async () => { if (!fi.files[0]) return; s.props[key] = await readImage(fi.files[0]); fi.value = ''; renderProps(); save(); }; fi.click(); }; const x = document.createElement('button'); x.className = 'ghost'; x.textContent = '빼기'; x.onclick = () => { s.props[key] = ''; renderProps(); save(); }; inp.append(im, b, x); }
+      else if (Array.isArray(kind) && typeof kind[0] === 'string') { inp = document.createElement('select'); kind.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; inp.appendChild(op); }); inp.value = val; inp.onchange = () => { s.props[key] = inp.value; state.delete(s.id); save(); }; }
+      else if (Array.isArray(kind)) { inp = document.createElement('input'); inp.type = 'range'; inp.min = kind[0]; inp.max = kind[1]; inp.step = kind[2]; inp.value = val; const out = document.createElement('b'); const fmt = v => (+v).toFixed(String(kind[2]).includes('.') ? String(kind[2]).split('.')[1].length : 0); out.textContent = fmt(val); l.appendChild(out); inp.oninput = () => { s.props[key] = +inp.value; out.textContent = fmt(inp.value); save(); }; inp.onchange = () => state.delete(s.id); }
+      if (inp) row.appendChild(inp); body.appendChild(row);
     }
-    else if (kind === 'image') { inp = document.createElement('div'); inp.className = 'imgbox'; const im = document.createElement('img'); if (val) im.src = val; const b = document.createElement('button'); b.textContent = val ? '이미지 바꾸기' : '이미지 넣기'; b.onclick = () => { const fi = $('imgIn'); fi.onchange = async () => { if (!fi.files[0]) return; s.props[key] = await readImage(fi.files[0]); fi.value = ''; renderProps(); save(); }; fi.click(); }; const x = document.createElement('button'); x.textContent = '✕'; x.onclick = () => { s.props[key] = ''; renderProps(); save(); }; inp.append(im, b, x); }
-    else if (Array.isArray(kind) && typeof kind[0] === 'string') { inp = document.createElement('select'); kind.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; inp.appendChild(op); }); inp.value = val; inp.onchange = () => { s.props[key] = inp.value; save(); }; }
-    else if (Array.isArray(kind)) { inp = document.createElement('input'); inp.type = 'number'; inp.min = kind[0]; inp.max = kind[1]; inp.step = kind[2]; inp.value = val; inp.oninput = () => { s.props[key] = +inp.value; state.delete(s.id); save(); }; }
-    row.appendChild(inp); box.appendChild(row);
+    det.appendChild(body); box.appendChild(det);
   }
 }
 function renderPropsValues() { document.querySelectorAll('#props [data-geo]').forEach(i => { if (S.sel) i.value = Math.round(S.sel[i.dataset.geo]); }); }
@@ -232,7 +256,7 @@ function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.style.co
 $('btnGrid').onclick = () => { S.grid = !S.grid; $('btnGrid').classList.toggle('on', S.grid); };
 $('btnEdit').onclick = () => { S.showEdit = !S.showEdit; $('btnEdit').classList.toggle('on', S.showEdit); };
 $('bgColor').oninput = () => { S.bg = $('bgColor').value; save(); };
-const ps = $('presetSel'); Object.keys(PRESETS).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; ps.appendChild(o); });
+const ps = $('presetSel'); { const grp = { '기본': [], '노래': [], '레퍼런스 릴스': [] }; Object.keys(PRESETS).forEach(n => (n.startsWith('노래') ? grp['노래'] : n.startsWith('릴스') ? grp['레퍼런스 릴스'] : grp['기본']).push(n)); for (const [g, list] of Object.entries(grp)) { if (!list.length) continue; const og = document.createElement('optgroup'); og.label = g; list.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n.replace(/^(노래|릴스) · /, ''); og.appendChild(o); }); ps.appendChild(og); } }
 $('btnPreset').onclick = () => { if (S.sections.length && !confirm('지금 배치를 지우고 프리셋을 불러올까요?')) return; loadPreset(ps.value); };
 
 buildPalette();
