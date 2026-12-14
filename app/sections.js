@@ -39,13 +39,13 @@ const SECTIONS = {};
 // ---------------------------------------------------------------- HEADER
 SECTIONS.header = {
   label: '헤더 (브랜드·제목·BPM/시간)', group: '공통',
-  defaults: { brand: 'ORBIT', title: '곡 제목', showBpm: true, rule: true, frame: 'none' },
+  defaults: { brand: 'ORBIT', title: '곡 제목', showBpm: true, bpmFixed: 0, rule: true, frame: 'none' },
   draw(g, s) {
     const p = s.props; const { x, y, w, h } = s;
     g.save(); g.fillStyle = '#34343c'; g.font = `600 17px ${T.sans}`; g.letterSpacing = '6px'; g.textBaseline = 'alphabetic';
     g.fillText(p.brand || '', x, y + h - 14); g.letterSpacing = '0px';
     g.textAlign = 'right'; g.font = `700 11px ${T.sans}`; g.fillStyle = '#26262c'; g.fillText(p.title || '', x + w, y + h - 26);
-    if (p.showBpm) { g.font = `400 6.5px ${T.mono}`; g.fillStyle = T.inkSoft; g.fillText(`${A.bpm.toFixed(1)} BPM  /  ${A.fmtTime(A.t).slice(0, 7)}`, x + w, y + h - 14); }
+    if (p.showBpm) { g.font = `400 6.5px ${T.mono}`; g.fillStyle = T.inkSoft; g.fillText(`${(p.bpmFixed || A.bpm).toFixed(1)} BPM  /  ${A.fmtTime(A.t).slice(0, 7)}`, x + w, y + h - 14); }
     g.textAlign = 'left';
     if (p.rule) { g.strokeStyle = '#d9d7dc'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y + h - 0.5); g.lineTo(x + w, y + h - 0.5); g.stroke(); }
     g.restore();
@@ -478,6 +478,7 @@ const PROP_UI = {
   words: 'textarea', imgFrom: [0, 60, 0.5], color: 'color', max: [10, 400, 10], perspective: 'bool', boil: 'bool', bigWord: 'text',
   rows: [4, 24, 1], lo: [21, 100, 1], hi: [30, 108, 1], window: [2, 20, 0.5], playhead: [0, 1, 0.05], keys: 'bool',
   dot: [2, 12, 0.2], tint: 'color', speed: [5, 200, 5], name: 'text', no: [0, 999, 1], color1: 'color', color2: 'color',
+  bpmFixed: [0, 240, 0.5],
   columns: ['5열 (NO·TIME·BAR·BAND·dB)', '3열 (NO·TIME·BAND)', '2열 (NO·BAND)'], hl: 'color',
   lyrics: 'textarea', lyricOrder: ['순서대로', '랜덤', 'LRC 타임코드'], lyricUnit: ['줄', '단어'], lyricEvery: ['LOW 타격', '모든 타격', '마디'], noise: [0, 1, 0.05],
   cols: [6, 40, 1], logo: 'text', total: 'text', text: 'textarea', size: [5, 80, 1], font: ['mono', 'serif', 'sans'], weight: [100, 900, 100], bg: 'color',
@@ -491,5 +492,5 @@ const PROP_LABEL = {
   glitch: '글리치 세기', lyric: '가사 글자', lyricColor: '가사 색', duotone: '듀오톤', zoomPulse: '킥 줌', rgb: 'RGB 분리',
   rows: '행 수', lo: '최저음(MIDI)', hi: '최고음(MIDI)', window: '보이는 시간(초)', playhead: '재생선 위치', keys: '건반 표시',
   dot: '망점 크기', tint: '색조', speed: '흐르는 속도', name: '이름', no: '번호', color1: '색 1', color2: '색 2', cols: '열 수',
-  logo: '로고', columns: '열 구성', hl: '강조 색', total: '총 길이(초)', text: '글자', size: '크기', font: '글꼴', weight: '굵기', bg: '배경색',
+  logo: '로고', bpmFixed: '표시 BPM 고정(0=자동)', columns: '열 구성', hl: '강조 색', total: '총 길이(초)', text: '글자', size: '크기', font: '글꼴', weight: '굵기', bg: '배경색',
 };
