@@ -88,7 +88,7 @@ SECTIONS.image = {
 SECTIONS.textStorm = {
   label: '텍스트 폭풍 (타격마다 쌓이는 글자)', group: '이미지',
   defaults: {
-    lyrics: '', lyricOrder: '순서대로', lyricUnit: '줄', lyricSize: 13, lyricEvery: 'LOW 타격', noise: 0.6,
+    lyrics: '', lyricOrder: '순서대로', lyricUnit: '줄', lyricSize: 22, textScale: 1.8, lyricEvery: 'LOW 타격', noise: 0.6,
     words: '解析中…\nSYNC LOST\nTRACK LOST\nFATAL 0x{hex}\nE{deg}°{min}\' {tc}\nPLAY {tc}\n{hz} Hz\nT+{tc}\nSEGFAULT 0x{hex}\nDO NOT LOOK AWAY', src: '', imgFrom: 9, color: '#3a9a98', max: 140, perspective: true, boil: true, flash: true, flashColor: '#1f4f55', bigWord: ''
   },
   draw(g, s, st) {
@@ -126,7 +126,7 @@ SECTIONS.textStorm = {
     if (st.items.length > p.max) st.items.splice(0, st.items.length - p.max);
     for (const it of st.items) {
       const age = A.t - it.born; const a = Math.min(1, age * 10);
-      g.save(); g.font = `${it.size > 12 ? 600 : 400} ${it.size}px "Courier New",${T.mono}`;
+      g.save(); g.font = `${it.lyric || it.size > 12 ? 700 : 500} ${it.size * (it.lyric ? 1 : (p.textScale || 1))}px "Courier New",${T.mono}`;
       let px = x + it.u * w, py = y + it.v * h;
       if (p.perspective) {
         // corridor: left wall occupies u 0..0.5 and shrinks toward the centre line, right wall mirrors it
@@ -135,8 +135,8 @@ SECTIONS.textStorm = {
         px = cx0; py = y + h / 2 + (it.v - 0.5) * h * sc;
         g.translate(px, py); g.transform(1, side * -0.32, 0, 1, 0, 0); g.scale(sc, sc); px = side > 0 ? -g.measureText(it.txt).width : 0; py = 0;
       }
-      g.globalAlpha = a * (it.dark ? 0.95 : 0.78); g.font = `${it.size > 12 ? 600 : 400} ${it.size}px "Courier New",${T.mono}`;
-      if (it.hl) { const tw = g.measureText(it.txt).width; g.fillStyle = 'rgba(80,170,160,.55)'; g.fillRect(px - 2, py - it.size, tw + 4, it.size * 1.2); }
+      g.globalAlpha = a * (it.dark ? 0.95 : 0.78); g.font = `${it.lyric || it.size > 12 ? 700 : 500} ${it.size * (it.lyric ? 1 : (p.textScale || 1))}px "Courier New",${T.mono}`;
+      if (it.hl) { const tw = g.measureText(it.txt).width; g.fillStyle = 'rgba(80,170,160,.55)'; g.fillRect(px - 2, py - it.size * (it.lyric ? 1 : (p.textScale || 1)), tw + 4, it.size * (it.lyric ? 1 : (p.textScale || 1)) * 1.2); }
       g.fillStyle = it.dark ? '#2f6f70' : p.color; g.fillText(it.txt, px, py); g.restore();
     }
     const im = getImg(p.src);
@@ -480,13 +480,13 @@ const PROP_UI = {
   dot: [2, 12, 0.2], tint: 'color', speed: [5, 200, 5], name: 'text', no: [0, 999, 1], color1: 'color', color2: 'color',
   bpmFixed: [0, 240, 0.5],
   columns: ['5열 (NO·TIME·BAR·BAND·dB)', '3열 (NO·TIME·BAND)', '2열 (NO·BAND)'], hl: 'color',
-  lyrics: 'textarea', lyricOrder: ['순서대로', '랜덤', 'LRC 타임코드'], lyricUnit: ['줄', '단어'], lyricEvery: ['LOW 타격', '모든 타격', '마디'], noise: [0, 1, 0.05],
+  lyrics: 'textarea', lyricOrder: ['순서대로', '랜덤', 'LRC 타임코드'], lyricUnit: ['줄', '단어'], textScale: [0.5, 4, 0.1], lyricEvery: ['LOW 타격', '모든 타격', '마디'], noise: [0, 1, 0.05],
   cols: [6, 40, 1], logo: 'text', total: 'text', text: 'textarea', size: [5, 80, 1], font: ['mono', 'serif', 'sans'], weight: [100, 900, 100], bg: 'color',
 };
 
 // Korean labels for the property panel
 const PROP_LABEL = {
-  lyrics: '내 가사', lyricOrder: '가사 순서', lyricUnit: '가사 단위', lyricSize: '가사 크기', lyricEvery: '가사 나오는 때', noise: '잡음 글자 비율',
+  lyrics: '내 가사', lyricOrder: '가사 순서', lyricUnit: '가사 단위', lyricSize: '가사 크기', textScale: '글자 크기 배율', lyricEvery: '가사 나오는 때', noise: '잡음 글자 비율',
   words: '잡음 글자 목록', src: '이미지', imgFrom: '이미지 등장(초)', color: '색', max: '최대 글자 수', perspective: '원근 벽', boil: '선 떨림', flash: '반전 플래시', flashColor: '플래시 색', bigWord: '플래시 큰 글자',
   brand: '브랜드', title: '제목', subtitle: '부제', showBpm: 'BPM/시간 표시', rule: '밑줄', frame: '테두리', brackets: '코너 브래킷', fill: '배경색',
   glitch: '글리치 세기', lyric: '가사 글자', lyricColor: '가사 색', duotone: '듀오톤', zoomPulse: '킥 줌', rgb: 'RGB 분리',

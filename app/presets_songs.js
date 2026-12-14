@@ -13,7 +13,7 @@ Object.assign(PRESETS, {
       fxStair: true, fxSlice: true, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: true, fxInk: false,
       cards: 'love. | 사랑으로\n0.1 flaws and all. | wave to earth\nwith love, slowly | wall', cardEvery: 3,
       flash: false, flashColor: '#5d7aa3', bigWord: '', lyrics: '', lyricSize: 24, lyricColor: '#fffaf0', typing: true, strike: false, zoomPulse: 0.01 }],
-    ['textStorm', 456, 138, 220, 560, { lyrics: '', lyricOrder: '순서대로', lyricUnit: '줄', lyricEvery: '마디', lyricSize: 12, noise: 0.25,
+    ['textStorm', 456, 138, 220, 560, { lyrics: '', lyricOrder: '순서대로', lyricUnit: '줄', lyricEvery: '마디', lyricSize: 20, textScale: 1.6, noise: 0.25,
       words: 'love.\n0.1\nflaws and all\nT+{tc}\n{hz} Hz\nslow tide\nwarm noise\n사랑으로', src: 'gen:wte-clouds', imgFrom: 4, color: '#5d7aa3', flash: false, bigWord: '', boil: false }],
     ['pianoRoll', 44, 712, 632, 230, {}],
     ['specLine', 44, 956, 310, 190, { title: 'FIG. SPECTRUM / love.', color: '#2c3f63', ghost: '잔상 겹침' }],
