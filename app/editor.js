@@ -201,6 +201,10 @@ function renderProps() {
     }
     det.appendChild(body); box.appendChild(det);
   }
+  // file helpers provided by upgrade files (MIDI for piano roll, video for video panels)
+  const pick = (accept, fn) => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = accept; fi.onchange = () => fi.files[0] && fn(fi.files[0]); fi.click(); };
+  if (s.type === 'pianoRoll' && typeof window.importMidiToSection === 'function') { const b = document.createElement('button'); b.textContent = '🎹 MIDI 파일 불러오기 (미래 음표 미리 보기)'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('.mid,.midi,audio/midi', async f => { try { window.importMidiToSection(s, await f.arrayBuffer()); state.delete(s.id); renderProps(); save(); toast('MIDI를 불러왔어요'); } catch (err) { toast('MIDI를 못 읽었어요: ' + err.message, true); } }); box.appendChild(b); }
+  if (s.type === 'video' && typeof window.setSectionVideo === 'function') { const b = document.createElement('button'); b.className = 'primary'; b.textContent = '🎬 영상 파일 넣기'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('video/*', f => { window.setSectionVideo(s, f); state.delete(s.id); renderProps(); toast('영상을 넣었어요 (영상 파일은 레이아웃 저장에 포함되지 않아요)'); }); box.appendChild(b); }
 }
 function renderPropsValues() { document.querySelectorAll('#props [data-geo]').forEach(i => { if (S.sel) i.value = Math.round(S.sel[i.dataset.geo]); }); }
 
