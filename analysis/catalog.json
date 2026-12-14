@@ -1,0 +1,2151 @@
+{
+ "version": 1,
+ "coords": "720x1280",
+ "midiNote": "C1=24",
+ "layouts": {
+  "ORBIT-A": {
+   "fromReel": "DgFWALUTqRa",
+   "bg": "#e7e4ea",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 632,
+     "h": 42,
+     "props": {
+      "brand": "ORBIT",
+      "title": "희찬이",
+      "bpm": 120.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "textStorm",
+     "x": 43,
+     "y": 137,
+     "w": 256,
+     "h": 864,
+     "props": {
+      "mode": "3d",
+      "bg": "#dfe5eb",
+      "colors": [
+       "#303030",
+       "#50a0a0"
+      ],
+      "cursor": true,
+      "invertCard": {
+       "bg": "#244854",
+       "big": "N O T – だ",
+       "meta": "NOT YET"
+      }
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 313,
+     "y": 137,
+     "w": 115,
+     "h": 289,
+     "props": {
+      "mode": "exposure",
+      "bg": "#e4e4d8",
+      "peaks": 2,
+      "marks": "crosshair",
+      "footer": "SPECTROGRAPH  EXP 1/30 S"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 443,
+     "y": 137,
+     "w": 234,
+     "h": 289,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAR",
+       "BAND",
+       "dB"
+      ],
+      "rows": 12,
+      "accent": "#6a6ab8",
+      "barSec": 2.885,
+      "barOrigin": 0.783
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 313,
+     "y": 441,
+     "w": 364,
+     "h": 352,
+     "props": {
+      "lo": 24,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#6070b0",
+      "noteLong": "#a8c4e0",
+      "particles": false
+     }
+    },
+    {
+     "type": "spectrumHalftone",
+     "x": 313,
+     "y": 809,
+     "w": 364,
+     "h": 192,
+     "props": {
+      "dark": "#48549c",
+      "light": "#a0a8d8",
+      "peakHold": true,
+      "bracket": "#5060a0"
+     }
+    },
+    {
+     "type": "arcs",
+     "x": 107,
+     "y": 1017,
+     "w": 511,
+     "h": 128,
+     "props": {
+      "color": "#6070c0",
+      "max": 20,
+      "label": "Sample"
+     }
+    }
+   ]
+  },
+  "ORBIT-A2": {
+   "fromReel": "DgLBjOxzKAs",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 632,
+     "h": 42,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람",
+      "bpm": 87.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 43,
+     "y": 136,
+     "w": 256,
+     "h": 1017,
+     "props": {
+      "engine": "collage",
+      "mask": 8,
+      "cards": [
+       "black",
+       "poster",
+       "wall",
+       "impact",
+       "section"
+      ],
+      "typingCps": 25
+     }
+    },
+    {
+     "type": "spectrumHalftone",
+     "x": 363,
+     "y": 137,
+     "w": 313,
+     "h": 224,
+     "props": {
+      "head": [
+       "03 앙카라메시",
+       "KEYS · 260120 Piano.mp3"
+      ],
+      "dark": "#6c7884",
+      "light": "#9ca8b4",
+      "peakHold": true
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 313,
+     "y": 377,
+     "w": 363,
+     "h": 448,
+     "props": {
+      "lo": 36,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#c8e4f0",
+      "stroke": "#7fb0c8",
+      "particles": true,
+      "timeOffset": 2.1
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 313,
+     "y": 841,
+     "w": 145,
+     "h": 312,
+     "props": {
+      "mode": "exposure",
+      "bg": "watercolor",
+      "blob": "#a8c0cc",
+      "peaks": 3
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 476,
+     "y": 838,
+     "w": 169,
+     "h": 316,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#6a6ab8"
+     }
+    }
+   ]
+  },
+  "ORBIT-A3": {
+   "fromReel": "DgtHgczzxmo",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 85,
+     "w": 632,
+     "h": 37,
+     "props": {
+      "brand": "ORBIT",
+      "title": "기술배운피클 vs 한마유지로 vs 천희찬",
+      "bpm": 114.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 40,
+     "y": 136,
+     "w": 292,
+     "h": 770,
+     "props": {
+      "engine": "collage",
+      "fx": "gray1bit",
+      "endDuotone": "#90a8fc",
+      "typingCps": 18
+     }
+    },
+    {
+     "type": "waveContour",
+     "x": 344,
+     "y": 136,
+     "w": 335,
+     "h": 242,
+     "props": {
+      "window": 9,
+      "line": "#6f8fb0",
+      "fill": "#c0d8f0",
+      "playhead": "#7a7ad8",
+      "label": "RMS"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 344,
+     "y": 392,
+     "w": 335,
+     "h": 416,
+     "props": {
+      "lo": 24,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#9ec4dc",
+      "stroke": "#5f8fb0",
+      "past": "#c8d4dc",
+      "particles": true
+     }
+    },
+    {
+     "type": "blob",
+     "x": 56,
+     "y": 918,
+     "w": 276,
+     "h": 228,
+     "props": {
+      "mode": "glass3D",
+      "color": "#486ccc",
+      "spikes": true,
+      "shadow": true
+     }
+    },
+    {
+     "type": "historyDots",
+     "x": 344,
+     "y": 822,
+     "w": 117,
+     "h": 323,
+     "props": {
+      "orientation": "vertical",
+      "mirror": true,
+      "circle": "#6a9edc",
+      "diamond": "#9a9ce8",
+      "fps": 15
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 472,
+     "y": 822,
+     "w": 186,
+     "h": 325,
+     "props": {
+      "lo": 24,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "mini": true
+     }
+    }
+   ]
+  },
+  "ORBIT-A4": {
+   "fromReel": "DgVAXtyT88P",
+   "bg": "#fcfcf0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 60,
+     "w": 634,
+     "h": 62,
+     "props": {
+      "brand": "ORBIT",
+      "title": "조민식",
+      "bpm": 105.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 134,
+     "w": 305,
+     "h": 868,
+     "props": {
+      "engine": "collage",
+      "fx": "bw",
+      "strobe": true,
+      "typingCps": 33
+     }
+    },
+    {
+     "type": "networkGraph",
+     "x": 361,
+     "y": 134,
+     "w": 316,
+     "h": 274,
+     "props": {
+      "bg": "#f0f0e4",
+      "node": "#242424",
+      "edge": "#b4b4a8",
+      "zoomPunch": 1.3
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 361,
+     "y": 422,
+     "w": 316,
+     "h": 386,
+     "props": {
+      "lo": 48,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#8cc0d8",
+      "stroke": "#5a9ab8",
+      "particles": true,
+      "barOrigin": -1.0
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 361,
+     "y": 822,
+     "w": 316,
+     "h": 179,
+     "props": {
+      "stroke": [
+       "#2a3a8a",
+       "#2a3a8a"
+      ],
+      "ghost": true,
+      "fill": [
+       "#f4f4f8",
+       "#9ca8cc"
+      ]
+     }
+    },
+    {
+     "type": "historyDots",
+     "x": 75,
+     "y": 1015,
+     "w": 575,
+     "h": 130,
+     "props": {
+      "orientation": "horizontal",
+      "mirror": true,
+      "rows": 8,
+      "circle": "#78a8d8",
+      "diamond": "#8070e0"
+     }
+    }
+   ]
+  },
+  "ORBIT-A5": {
+   "fromReel": "DgQOutIzdIL",
+   "bg": "#fcfcf0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 632,
+     "h": 45,
+     "props": {
+      "brand": "ORBIT",
+      "title": "한마 유지로 vs 맨몸 천희찬",
+      "bpm": 137.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "titleColumn",
+     "x": 42,
+     "y": 137,
+     "w": 226,
+     "h": 1016,
+     "props": {
+      "bg": "#181818",
+      "en": "don't disappear.",
+      "jp": "消えないで",
+      "vertical": "消えないで",
+      "sticker": true
+     }
+    },
+    {
+     "type": "blob",
+     "x": 283,
+     "y": 137,
+     "w": 209,
+     "h": 257,
+     "props": {
+      "mode": "halftoneDiamond",
+      "color": "#486ccc",
+      "halo": "#9cd4e4"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 508,
+     "y": 137,
+     "w": 169,
+     "h": 256,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#b03030"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 283,
+     "y": 410,
+     "w": 394,
+     "h": 495,
+     "props": {
+      "lo": 24,
+      "hi": 108,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#9cc0d8",
+      "active": "#5a7aa0",
+      "particles": true
+     }
+    },
+    {
+     "type": "stereoScope",
+     "x": 283,
+     "y": 921,
+     "w": 143,
+     "h": 232,
+     "props": {
+      "mode": "dots",
+      "dot": "#c0d8e4",
+      "trail": "#6050c0",
+      "ring": "dotted"
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 444,
+     "y": 921,
+     "w": 233,
+     "h": 231,
+     "props": {
+      "stroke": [
+       "#9cc8e0",
+       "#3c48b0"
+      ],
+      "afterimage": 24,
+      "fill": "#a8c0d8"
+     }
+    }
+   ]
+  },
+  "ORBIT-B": {
+   "fromReel": "DgAPDotzqnp",
+   "bg": "#e3e4e9",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 95,
+     "w": 633,
+     "h": 28,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람",
+      "bpm": 120.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 134,
+     "w": 434,
+     "h": 470,
+     "props": {
+      "engine": "collage"
+     }
+    },
+    {
+     "type": "waveContour",
+     "x": 493,
+     "y": 137,
+     "w": 183,
+     "h": 163,
+     "props": {
+      "head": [
+       "03 VISUAL",
+       "KEYS · 260206 Piano House 2.mp3"
+      ],
+      "label": "AMP"
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 488,
+     "y": 310,
+     "w": 192,
+     "h": 292,
+     "props": {
+      "mode": "waterfall",
+      "wide": true,
+      "bg": "#d5d7e4",
+      "vignette": "#b0bcd4",
+      "marks": "plus"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 43,
+     "y": 614,
+     "w": 636,
+     "h": 258,
+     "props": {
+      "lo": 24,
+      "hi": 108,
+      "window": 8,
+      "playhead": 0.27,
+      "head": [
+       "04 호남두",
+       "KEYS · 260206 Piano House 2.mp3"
+      ],
+      "note": "#7a8a92"
+     }
+    },
+    {
+     "type": "console",
+     "x": 44,
+     "y": 886,
+     "w": 364,
+     "h": 257,
+     "props": {
+      "theme": "teal",
+      "routing": false
+     }
+    },
+    {
+     "type": "polarDial",
+     "x": 445,
+     "y": 905,
+     "w": 225,
+     "h": 240,
+     "props": {
+      "style": "orbit",
+      "hand": "#5aa8b8",
+      "checker": "#b3c2dc"
+     }
+    }
+   ]
+  },
+  "ORBIT-B2": {
+   "fromReel": "Dgcn_R7zZAZ",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 60,
+     "w": 634,
+     "h": 62,
+     "props": {
+      "brand": "ORBIT",
+      "title": "미워도다시한번 ap애쉬",
+      "bpm": 112.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 134,
+     "w": 515,
+     "h": 676,
+     "props": {
+      "engine": "collage",
+      "mask": 12,
+      "maskColor": "#1a1a1e",
+      "scanlines": true,
+      "rgb": 3,
+      "topBars": true,
+      "cards": [
+       "black",
+       "poster",
+       "wall",
+       "impact",
+       "section"
+      ],
+      "typingCps": 25
+     }
+    },
+    {
+     "type": "blob",
+     "x": 572,
+     "y": 134,
+     "w": 105,
+     "h": 371,
+     "props": {
+      "mode": "cyanLiquid",
+      "gradient": [
+       "#e8f6f8",
+       "#6ccad8"
+      ],
+      "beatPulse": true,
+      "tag": "250922 HOUSE 2",
+      "tagColor": "#48cccc"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 572,
+     "y": 519,
+     "w": 105,
+     "h": 291,
+     "props": {
+      "columns": [
+       "NO.",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#a03040",
+      "recOverlap": true
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 42,
+     "y": 822,
+     "w": 400,
+     "h": 330,
+     "props": {
+      "lo": 48,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#4a90a0",
+      "active": "#2f7f90",
+      "particles": true
+     }
+    },
+    {
+     "type": "stereoScope",
+     "x": 459,
+     "y": 822,
+     "w": 218,
+     "h": 194,
+     "props": {
+      "mode": "dots",
+      "dot": "#3cb4c8",
+      "bgHalftone": true
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 459,
+     "y": 1033,
+     "w": 218,
+     "h": 119,
+     "props": {
+      "stroke": [
+       "#2a7f8a",
+       "#2a7f8a"
+      ],
+      "fill": [
+       "#84d8e4",
+       "transparent"
+      ]
+     }
+    }
+   ]
+  },
+  "ORBIT-B3": {
+   "fromReel": "Df_AO4nzUB2",
+   "bg": "#e4e4f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 40,
+     "y": 85,
+     "w": 637,
+     "h": 38,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람",
+      "bpm": 109.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 41,
+     "y": 136,
+     "w": 452,
+     "h": 740,
+     "props": {
+      "engine": "collage",
+      "log": "route.log",
+      "mask": 8
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 506,
+     "y": 136,
+     "w": 173,
+     "h": 258,
+     "props": {
+      "head": [
+       "03 간지럼 괴물 베인",
+       "SOURCE · 261011 Breakcore 2.mp3"
+      ],
+      "bg": "#8490b4",
+      "peaks": 3
+     }
+    },
+    {
+     "type": "image",
+     "x": 506,
+     "y": 409,
+     "w": 173,
+     "h": 467,
+     "props": {
+      "fx": "duotone",
+      "duotone": [
+       "#8484a8",
+       "#9090b4"
+      ]
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 43,
+     "y": 887,
+     "w": 636,
+     "h": 259,
+     "props": {
+      "lo": 36,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#3a8aa0",
+      "particles": true
+     }
+    }
+   ]
+  },
+  "ORBIT-B4": {
+   "fromReel": "DgMYqLlTohN",
+   "bg": "#fcfcf0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 632,
+     "h": 45,
+     "props": {
+      "brand": "ORBIT",
+      "title": "지로라멘500g쉬운일이아닙니다",
+      "bpm": 120.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 137,
+     "w": 418,
+     "h": 640,
+     "props": {
+      "engine": "collage",
+      "mask": 8,
+      "maskColor": "#60d0f0"
+     }
+    },
+    {
+     "type": "blob",
+     "x": 475,
+     "y": 137,
+     "w": 204,
+     "h": 321,
+     "props": {
+      "mode": "glass3D",
+      "ring": "#6090d8",
+      "dither": true
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 475,
+     "y": 474,
+     "w": 204,
+     "h": 303,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#b03030"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 42,
+     "y": 793,
+     "w": 513,
+     "h": 359,
+     "props": {
+      "lo": 24,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#8cb4d0",
+      "particles": true
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 570,
+     "y": 793,
+     "w": 109,
+     "h": 357,
+     "props": {
+      "mode": "waterfall",
+      "border": "doubleBlue",
+      "marks": "plus"
+     }
+    }
+   ]
+  },
+  "ORBIT-B5": {
+   "fromReel": "DgR1Q8Tz9Oi",
+   "bg": "#f8f4f4",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 632,
+     "h": 42,
+     "props": {
+      "brand": "ORBIT",
+      "title": "맛있다고 해봐야 겨우 11배~12배",
+      "bpm": 105.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 44,
+     "y": 137,
+     "w": 478,
+     "h": 95,
+     "props": {
+      "stroke": [
+       "#3c3f88",
+       "#d0604a"
+      ],
+      "fill": [
+       "#c0b4cc",
+       "#e0c0c8"
+      ]
+     }
+    },
+    {
+     "type": "waveContour",
+     "x": 539,
+     "y": 137,
+     "w": 138,
+     "h": 176,
+     "props": {
+      "window": 7.5
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 249,
+     "w": 482,
+     "h": 545,
+     "props": {
+      "engine": "collage",
+      "mask": 8,
+      "maskColor": "#181818",
+      "strike": true,
+      "scanlines": true
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 539,
+     "y": 332,
+     "w": 138,
+     "h": 462,
+     "props": {
+      "mode": "waterfall",
+      "peaks": 3,
+      "bg": "#ccd8e4",
+      "marks": "plus"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 44,
+     "y": 812,
+     "w": 116,
+     "h": 338,
+     "props": {
+      "columns": [
+       "NO.",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#b03030",
+      "border": "brackets"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 184,
+     "y": 812,
+     "w": 495,
+     "h": 340,
+     "props": {
+      "lo": 36,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#9cc0dc",
+      "active": "#5a7aa0",
+      "particles": true,
+      "barOrigin": -0.99
+     }
+    }
+   ]
+  },
+  "ORBIT-C": {
+   "fromReel": "DgkR374TLsX",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 85,
+     "w": 633,
+     "h": 37,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람범인찾기",
+      "bpm": 85.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 40,
+     "y": 136,
+     "w": 405,
+     "h": 450,
+     "props": {
+      "engine": "collage",
+      "fx": "color",
+      "rgb": 4,
+      "scanlines": true,
+      "endDuotone": "#90a8fc"
+     }
+    },
+    {
+     "type": "stereoScope",
+     "x": 459,
+     "y": 136,
+     "w": 220,
+     "h": 319,
+     "props": {
+      "mode": "dots",
+      "dot": "#6fa0c8",
+      "radialTicks": true
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 459,
+     "y": 470,
+     "w": 220,
+     "h": 117,
+     "props": {
+      "stroke": [
+       "#a8d0d8",
+       "#3a4a90"
+      ]
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 40,
+     "y": 598,
+     "w": 160,
+     "h": 305,
+     "props": {
+      "columns": [
+       "NO.",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#7a2030"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 200,
+     "y": 598,
+     "w": 479,
+     "h": 305,
+     "props": {
+      "lo": 24,
+      "hi": 84,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#83bdce"
+     }
+    },
+    {
+     "type": "blob",
+     "x": 42,
+     "y": 918,
+     "w": 306,
+     "h": 230,
+     "props": {
+      "mode": "glass3D",
+      "color": "#496dde",
+      "shadow": true
+     }
+    },
+    {
+     "type": "lineGraphs",
+     "x": 363,
+     "y": 918,
+     "w": 314,
+     "h": 229,
+     "props": {
+      "mode": "envelope",
+      "bands": [
+       "SUB",
+       "BASS",
+       "BODY",
+       "PRESENCE",
+       "HIGH",
+       "AIR"
+      ],
+      "window": 6.4,
+      "decay": 0.93
+     }
+    }
+   ]
+  },
+  "ORBIT-C2": {
+   "fromReel": "Df8UwjnzxRq",
+   "bg": "#d4d8dd",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 95,
+     "w": 633,
+     "h": 28,
+     "props": {
+      "brand": "ORBIT",
+      "title": "FORGETTING PILLS",
+      "bpm": 109.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 43,
+     "y": 134,
+     "w": 304,
+     "h": 644,
+     "props": {
+      "engine": "collage",
+      "datamosh": "#30c0d8",
+      "log": "route.log",
+      "strobe": true
+     }
+    },
+    {
+     "type": "stereoScope",
+     "x": 363,
+     "y": 134,
+     "w": 143,
+     "h": 276,
+     "props": {
+      "mode": "dots",
+      "dot": "#8db7d1"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 524,
+     "y": 134,
+     "w": 152,
+     "h": 276,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#9291c9"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 363,
+     "y": 422,
+     "w": 314,
+     "h": 356,
+     "props": {
+      "lo": 36,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "head": [
+       "02 PIANO",
+       "SOURCE · 261011 Breakcore 2.mp3"
+      ],
+      "note": "#9fcee4"
+     }
+    },
+    {
+     "type": "blob",
+     "x": 56,
+     "y": 790,
+     "w": 258,
+     "h": 195,
+     "props": {
+      "mode": "chrome",
+      "callouts": true,
+      "card": {
+       "color": "#030fd9",
+       "text": "FORGETTING PILLS"
+      }
+     }
+    },
+    {
+     "type": "spectrumLine",
+     "x": 56,
+     "y": 998,
+     "w": 261,
+     "h": 152,
+     "props": {
+      "head": [
+       "07 PIANO",
+       "SOURCE · 261011 Breakcore 2.mp3"
+      ],
+      "stroke": [
+       "#7ec8d0",
+       "#585a8f"
+      ]
+     }
+    },
+    {
+     "type": "waveContour",
+     "x": 331,
+     "y": 790,
+     "w": 337,
+     "h": 95,
+     "props": {
+      "hatch": "#4aa0d8",
+      "label": "AMP"
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 331,
+     "y": 905,
+     "w": 76,
+     "h": 241,
+     "props": {
+      "peaks": 2,
+      "marks": "plus"
+     }
+    },
+    {
+     "type": "polarDial",
+     "x": 427,
+     "y": 905,
+     "w": 237,
+     "h": 240,
+     "props": {
+      "style": "orbit",
+      "arc": "#39b6ed",
+      "futureDashed": true
+     }
+    }
+   ]
+  },
+  "ORBIT-C3": {
+   "fromReel": "DgZwW7GTNtB",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 60,
+     "w": 634,
+     "h": 62,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증강정병온다",
+      "bpm": 107.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 134,
+     "w": 434,
+     "h": 547,
+     "props": {
+      "engine": "collage",
+      "mask": 12,
+      "cards": [
+       "impact",
+       "black",
+       "section",
+       "poster",
+       "wall"
+      ]
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 491,
+     "y": 134,
+     "w": 186,
+     "h": 322,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#b02030"
+     }
+    },
+    {
+     "type": "tracker",
+     "x": 491,
+     "y": 470,
+     "w": 186,
+     "h": 322,
+     "props": {
+      "cols": 10,
+      "rows": 18,
+      "hit": "#e0106a"
+     }
+    },
+    {
+     "type": "historyDots",
+     "x": 43,
+     "y": 694,
+     "w": 433,
+     "h": 98,
+     "props": {
+      "orientation": "horizontal",
+      "mirror": true,
+      "rows": 6
+     }
+    },
+    {
+     "type": "blob",
+     "x": 42,
+     "y": 808,
+     "w": 144,
+     "h": 338,
+     "props": {
+      "mode": "glass3D",
+      "color": "#546ccc",
+      "spikes": true,
+      "panelFlash": true
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 203,
+     "y": 806,
+     "w": 474,
+     "h": 341,
+     "props": {
+      "lo": 24,
+      "hi": 84,
+      "window": 8,
+      "playhead": 0.27,
+      "head": [
+       "03 호동생",
+       "KEYS · 261113 Piano House.mp3"
+      ],
+      "note": "#182424",
+      "smoke": true
+     }
+    }
+   ]
+  },
+  "ORBIT-W": {
+   "fromReel": "DgG1B1jRKve",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 80,
+     "w": 633,
+     "h": 42,
+     "props": {
+      "brand": "ORBIT",
+      "title": "Untitled project",
+      "bpm": 179.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "image",
+     "x": 42,
+     "y": 136,
+     "w": 635,
+     "h": 370,
+     "props": {
+      "engine": "collage",
+      "cards": [
+       "black",
+       "poster",
+       "wall",
+       "impact"
+      ]
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 43,
+     "y": 521,
+     "w": 207,
+     "h": 400,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 13,
+      "accent": "#6a6ab8"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 265,
+     "y": 521,
+     "w": 412,
+     "h": 336,
+     "props": {
+      "lo": 36,
+      "hi": 108,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#a8cce4",
+      "stroke": "#7fb0d8",
+      "particles": true
+     }
+    },
+    {
+     "type": "helix",
+     "x": 43,
+     "y": 938,
+     "w": 207,
+     "h": 214,
+     "props": {
+      "diamond": "#5a6ae0",
+      "circle": "#80c8e8"
+     }
+    },
+    {
+     "type": "spectrumHalftone",
+     "x": 267,
+     "y": 873,
+     "w": 410,
+     "h": 127,
+     "props": {
+      "dark": "#84909c",
+      "peakHold": true
+     }
+    },
+    {
+     "type": "arcs",
+     "x": 267,
+     "y": 1018,
+     "w": 410,
+     "h": 134,
+     "props": {
+      "color": "#505060",
+      "box": "#6070c0",
+      "max": 20
+     }
+    }
+   ]
+  },
+  "ORBIT-V": {
+   "fromReel": "Dgunw32z6-T",
+   "bg": "#f1f1f1",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 88,
+     "w": 632,
+     "h": 35,
+     "props": {
+      "brand": "ORBIT",
+      "title": "TOBIWEISS/MILKOI",
+      "bpm": 120.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "video",
+     "x": 42,
+     "y": 136,
+     "w": 432,
+     "h": 392,
+     "props": {
+      "fit": "cover"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 490,
+     "y": 138,
+     "w": 186,
+     "h": 388,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#5e5f8c",
+      "border": "brackets"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 40,
+     "y": 537,
+     "w": 637,
+     "h": 255,
+     "props": {
+      "lo": 24,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#97b1b3",
+      "particles": true
+     }
+    },
+    {
+     "type": "historyDots",
+     "x": 42,
+     "y": 806,
+     "w": 635,
+     "h": 86,
+     "props": {
+      "orientation": "horizontal",
+      "cols": 24,
+      "rows": 6,
+      "circle": "#6a9edc",
+      "diamond": "#7686e4"
+     }
+    },
+    {
+     "type": "stepGrid",
+     "x": 40,
+     "y": 903,
+     "w": 370,
+     "h": 244,
+     "props": {
+      "cols": 32,
+      "rowsLabel": "C2-C6",
+      "cursor": 9,
+      "glow": "#a5cee5",
+      "cursorColor": "#4e7a8a"
+     }
+    },
+    {
+     "type": "blob",
+     "x": 427,
+     "y": 903,
+     "w": 250,
+     "h": 244,
+     "props": {
+      "mode": "diamondTerrain",
+      "color": "#5879ee",
+      "bg": "#ccd8e4"
+     }
+    }
+   ]
+  },
+  "ORBIT-K": {
+   "fromReel": "DgBydYST3qk",
+   "bg": "#e5e6e9",
+   "sections": [
+    {
+     "type": "header",
+     "x": 44,
+     "y": 95,
+     "w": 632,
+     "h": 28,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람",
+      "bpm": 109.0,
+      "timeFmt": "mm:ss.d"
+     }
+    },
+    {
+     "type": "console",
+     "x": 44,
+     "y": 138,
+     "w": 633,
+     "h": 160,
+     "props": {
+      "theme": "teal",
+      "routing": true
+     }
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 314,
+     "w": 366,
+     "h": 604,
+     "props": {
+      "engine": "collage",
+      "topBars": true
+     }
+    },
+    {
+     "type": "textStorm",
+     "x": 44,
+     "y": 918,
+     "w": 278,
+     "h": 235,
+     "props": {
+      "mode": "log",
+      "tab": "route.log",
+      "bg": "#ebf6fa"
+     }
+    },
+    {
+     "type": "image",
+     "x": 326,
+     "y": 918,
+     "w": 84,
+     "h": 235,
+     "props": {
+      "mode": "strip"
+     }
+    },
+    {
+     "type": "spectrograph",
+     "x": 427,
+     "y": 314,
+     "w": 250,
+     "h": 191,
+     "props": {
+      "mode": "waterfall",
+      "wide": true,
+      "peaks": 2,
+      "marks": "plus"
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 427,
+     "y": 520,
+     "w": 250,
+     "h": 337,
+     "props": {
+      "lo": 36,
+      "hi": 96,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#9cc2cf",
+      "stroke": "#7aa8b8"
+     }
+    },
+    {
+     "type": "lineGraphs",
+     "x": 427,
+     "y": 873,
+     "w": 250,
+     "h": 281,
+     "props": {
+      "mode": "lines5",
+      "labels": [
+       "HIGH",
+       "LOW"
+      ],
+      "pkMarker": true
+     }
+    }
+   ]
+  },
+  "ORBIT-G": {
+   "fromReel": "Df9Ttzwxymr",
+   "bg": "#ededef",
+   "sections": [
+    {
+     "type": "header",
+     "x": 43,
+     "y": 95,
+     "w": 633,
+     "h": 28,
+     "props": {
+      "brand": "ORBIT",
+      "title": "증바람",
+      "bpm": 140.0,
+      "timeFmt": "mm:ss.d",
+      "timeOffset": 0.2
+     }
+    },
+    {
+     "type": "characterStage",
+     "x": 43,
+     "y": 137,
+     "w": 223,
+     "h": 570,
+     "props": {
+      "name": "ORBI",
+      "rings": [
+       "ERR_0x…",
+       "// SIGNAL_LOST"
+      ],
+      "invertFlash": true
+     }
+    },
+    {
+     "type": "blueprintCam",
+     "x": 283,
+     "y": 138,
+     "w": 269,
+     "h": 238,
+     "props": {
+      "bg": "#274075",
+      "grid": 26,
+      "ticker": "DON'T LOOK AWAY * ⊙_⊙ * {bpm} BPM * NOW PLAYING: {file} * TRACKING: ON *"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 557,
+     "y": 138,
+     "w": 119,
+     "h": 238,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAND"
+      ],
+      "rows": 12,
+      "accent": "#9e7c85"
+     }
+    },
+    {
+     "type": "stepGrid",
+     "x": 283,
+     "y": 377,
+     "w": 393,
+     "h": 111,
+     "props": {
+      "cols": 32,
+      "rowsLabel": "C2-C4",
+      "cursor": 11,
+      "glow": "#e9c1cd",
+      "xo": "#95738f",
+      "strip": true
+     }
+    },
+    {
+     "type": "pianoRoll",
+     "x": 283,
+     "y": 505,
+     "w": 393,
+     "h": 318,
+     "props": {
+      "lo": 24,
+      "hi": 72,
+      "window": 8,
+      "playhead": 0.27,
+      "note": "#c8788a"
+     }
+    },
+    {
+     "type": "console",
+     "x": 56,
+     "y": 732,
+     "w": 207,
+     "h": 187,
+     "props": {
+      "theme": "coral",
+      "meter": "#341a37"
+     }
+    },
+    {
+     "type": "historyDots",
+     "x": 284,
+     "y": 841,
+     "w": 143,
+     "h": 79,
+     "props": {
+      "mode": "ridges",
+      "lines": 16,
+      "newest": "#e07a90"
+     }
+    },
+    {
+     "type": "ledger",
+     "x": 444,
+     "y": 838,
+     "w": 224,
+     "h": 86,
+     "props": {
+      "columns": [
+       "NO.",
+       "TIME",
+       "BAR",
+       "BAND",
+       "dB",
+       "SHAPE"
+      ],
+      "rows": 3,
+      "accent": "#9e7c85",
+      "footer": "LAST 4 BARS"
+     }
+    },
+    {
+     "type": "noteHighway",
+     "x": 56,
+     "y": 937,
+     "w": 611,
+     "h": 208,
+     "props": {
+      "lanes": 7,
+      "lane": "#fda4c6",
+      "hit": "#d73d53",
+      "judgeY": 1129
+     }
+    }
+   ]
+  },
+  "OTO": {
+   "fromReel": "DgZ8-t8zTv5",
+   "bg": "#e4e8e8",
+   "sections": [
+    {
+     "type": "spiral",
+     "x": 44,
+     "y": 40,
+     "w": 320,
+     "h": 265,
+     "props": {
+      "meta": "spiral · no. 26",
+      "updateSec": 5.0
+     }
+    },
+    {
+     "type": "lineDrawing",
+     "x": 365,
+     "y": 40,
+     "w": 325,
+     "h": 265,
+     "props": {}
+    },
+    {
+     "type": "pianoRoll",
+     "x": 48,
+     "y": 326,
+     "w": 625,
+     "h": 356,
+     "props": {
+      "style": "oto",
+      "lo": 36,
+      "hi": 83,
+      "window": 9,
+      "playhead": 0.31,
+      "barOrigin": 0.47
+     }
+    },
+    {
+     "type": "meters",
+     "x": 42,
+     "y": 715,
+     "w": 134,
+     "h": 90,
+     "props": {
+      "variant": "levelHistory",
+      "stepSec": 0.433
+     }
+    },
+    {
+     "type": "meters",
+     "x": 42,
+     "y": 819,
+     "w": 134,
+     "h": 115,
+     "props": {
+      "variant": "envelope"
+     }
+    },
+    {
+     "type": "meters",
+     "x": 42,
+     "y": 949,
+     "w": 134,
+     "h": 115,
+     "props": {
+      "variant": "barSpectrum",
+      "bars": 24
+     }
+    },
+    {
+     "type": "meters",
+     "x": 42,
+     "y": 1076,
+     "w": 134,
+     "h": 116,
+     "props": {
+      "variant": "polarScope"
+     }
+    },
+    {
+     "type": "waveBurst",
+     "x": 190,
+     "y": 700,
+     "w": 175,
+     "h": 505,
+     "props": {
+      "meta": "synapse · no. 26",
+      "accumulate": true
+     }
+    },
+    {
+     "type": "polarDial",
+     "x": 370,
+     "y": 700,
+     "w": 320,
+     "h": 330,
+     "props": {
+      "style": "oto",
+      "rings": [
+       "C2",
+       "C3",
+       "C4",
+       "C5"
+      ],
+      "wedge": "#c0d8cc",
+      "arc": "#2460c0",
+      "barOrigin": 1.14
+     }
+    },
+    {
+     "type": "hexHeat",
+     "x": 395,
+     "y": 1045,
+     "w": 295,
+     "h": 130,
+     "props": {
+      "mode": "noteAccum",
+      "ramp": [
+       "#78ccb4",
+       "#54b4b4",
+       "#3c90cc",
+       "#2478d8"
+      ]
+     }
+    },
+    {
+     "type": "playerBar",
+     "x": 30,
+     "y": 1215,
+     "w": 650,
+     "h": 30,
+     "props": {
+      "logo": "oto"
+     }
+    }
+   ]
+  },
+  "RIFFLE-AD": {
+   "fromReel": "DgO0vSUT8N_",
+   "bg": "#f0f0f0",
+   "sections": [
+    {
+     "type": "spectrumHalftone",
+     "x": 132,
+     "y": 88,
+     "w": 468,
+     "h": 237,
+     "props": {
+      "dark": "#84909c",
+      "light": "#c8d8e4",
+      "peakHold": true,
+      "marker": "#8080d0"
+     }
+    },
+    {
+     "type": "video",
+     "x": 0,
+     "y": 355,
+     "w": 720,
+     "h": 450,
+     "props": {
+      "fit": "cover",
+      "pan": true
+     }
+    },
+    {
+     "type": "waveContour",
+     "x": 42,
+     "y": 880,
+     "w": 431,
+     "h": 260,
+     "props": {
+      "window": 3
+     }
+    },
+    {
+     "type": "stereoScope",
+     "x": 490,
+     "y": 884,
+     "w": 185,
+     "h": 255,
+     "props": {
+      "mode": "vortex",
+      "core": "#4050c0",
+      "line": "#5060c0"
+     }
+    }
+   ]
+  }
+ },
+ "newTypes": {
+  "spectrumLine": {
+   "label": "dB 스펙트럼 라인",
+   "reels": [
+    "DgR1Q8Tz9Oi",
+    "Df8UwjnzxRq",
+    "DgkR374TLsX",
+    "Dgcn_R7zZAZ",
+    "DgQOutIzdIL",
+    "DgVAXtyT88P"
+   ],
+   "spec": "로그 x(50–10k)·dB y(0/-24/-48/-72) FFT 곡선, 가로 그라데이션 스트로크 + 아래 반투명 채움, 스무딩 a0.5/r0.85; 옵션: 잔상 24장 α.04, 고스트선."
+  },
+  "waveContour": {
+   "label": "파형 윤곽(FIG. WAVEFORM / CONTOUR)",
+   "reels": [
+    "DgR1Q8Tz9Oi",
+    "Df8UwjnzxRq",
+    "DgAPDotzqnp",
+    "DgtHgczzxmo",
+    "DgO0vSUT8N_"
+   ],
+   "spec": "7.5–9 s 창 스크롤 대칭 진폭 막대 + 위아래 contour, 오른쪽 재생선, 창 안 최대 피크 LOUDEST HIT {0.00} T+{s} + 리더, 좌하 RMS dB, 마디 번호."
+  },
+  "stereoScope": {
+   "label": "스테레오 점 스코프 / 볼텍스",
+   "reels": [
+    "Df8UwjnzxRq",
+    "DgQOutIzdIL",
+    "Dgcn_R7zZAZ",
+    "DgkR374TLsX",
+    "DgO0vSUT8N_"
+   ],
+   "spec": "M/S 45° 점구름 + 잔상, 링·L/R 호, 방사 틱; CORRELATION/WIDTH/BALANCE 3수치. vortex 모드: 장미곡선 k=3–6 다중 겹선 + M/L/R 축."
+  },
+  "historyDots": {
+   "label": "히스토리 도트/리지",
+   "reels": [
+    "Dgunw32z6-T",
+    "DgtHgczzxmo",
+    "DgZwW7GTNtB",
+    "DgVAXtyT88P",
+    "Df9Ttzwxymr"
+   ],
+   "spec": "대역×시간 셀 하프톤(원/다이아몬드, 크기=에너지), HIGH-LOW-HIGH 미러, 최대 셀 PEAK 라벨; ridges 모드: 16줄 리지 라인, 최신 핑크."
+  },
+  "tracker": {
+   "label": "트래커(FIG. HISTORY / TRACKER)",
+   "reels": [
+    "DgZwW7GTNtB"
+   ],
+   "spec": "10열(대역)×18행(스텝) 해칭 원, 히트 마젠타 + 노랑/시안 고스트, 16진 STEP 라벨, 현재 행 ▶ 빨간 선, 위로 스크롤."
+  },
+  "stepGrid": {
+   "label": "스텝 시퀀서 GRID 32×n",
+   "reels": [
+    "Dgunw32z6-T",
+    "Df9Ttzwxymr"
+   ],
+   "spec": "32칸, 16분음표마다 1칸 점프 스크롤, 고정 커서 칸 + 원형 글로우, 컬럼 레벨 막대, 노트 점, X/0 줄, GRID/STEP nn/16/BASS 음이름 필드."
+  },
+  "console": {
+   "label": "DEEP-FIELD ARRAY 콘솔",
+   "reels": [
+    "DgBydYST3qk",
+    "DgAPDotzqnp",
+    "Df9Ttzwxymr"
+   ],
+   "spec": "ORBIT 알약 + SIGNAL ALIGNMENT/NODE/BAR, 6대역 ALIGN 미터 + 3자리 값, DRIFT 파형, 4×4 STEP GRID 타일(16분), 랜덤 코드열, 진행바, LUFS/PEAK/BPM/KICK/STEP 상태줄; theme teal|coral, routing 옵션."
+  },
+  "helix": {
+   "label": "레벨 헬릭스(FIG. LEVELS / HELIX)",
+   "reels": [
+    "DgG1B1jRKve"
+   ],
+   "spec": "점격자 위 회전 3D 이중나선 파티클(앞 다이아몬드/뒤 원, 크기=깊이×대역), 6대역 값, LOUDNESS LUFS M 큰 값."
+  },
+  "titleColumn": {
+   "label": "세로 타이틀 컬럼",
+   "reels": [
+    "DgQOutIzdIL"
+   ],
+   "spec": "검정 채움, 흰 막대 2개, 3줄 메타(영문/일본어/t+시각), 세로쓰기 큰 글자, 좌하 스티커 이미지(흰 외곽+검은 오프셋)."
+  },
+  "video": {
+   "label": "영상 인셋",
+   "reels": [
+    "Dgunw32z6-T",
+    "DgO0vSUT8N_"
+   ],
+   "spec": "사용자 영상을 오디오와 동기 재생, cover 크롭, 테두리 없음, 선택적 ease 패닝."
+  },
+  "noteHighway": {
+   "label": "리듬게임 하이웨이",
+   "reels": [
+    "Df9Ttzwxymr"
+   ],
+   "spec": "원근 사다리꼴 7레인, 노트가 판정선으로 내려오고 도착 시 빨간 판정바+음이름, GREAT/PERFECT, COMBO, SCORE 7자리, BAR n.b."
+  },
+  "characterStage": {
+   "label": "캐릭터 스테이지(ORBI)",
+   "reels": [
+    "Df9Ttzwxymr"
+   ],
+   "spec": "캐릭터 이미지 + 회전 타원 텍스트 링 + 게임/Win9x UI 문구, 배경 장면 교체, 온셋 2프레임 반전 플래시, 슬라이스·RGB."
+  },
+  "blueprintCam": {
+   "label": "블루프린트 / CCTV",
+   "reels": [
+    "Df9Ttzwxymr"
+   ],
+   "spec": "#274075 격자 위 이미지 점구름 회전 + 팝업·티커·BEAT 카운터; CCTV 2×2 모드(CAM 01–04, 타임스탬프, NO SIGNAL)."
+  },
+  "networkGraph": {
+   "label": "네트워크 그래프",
+   "reels": [
+    "DgVAXtyT88P"
+   ],
+   "spec": "크림 바탕, 온셋마다 검정 광택 구 노드 추가(크기=세기)+근접 연결, 가사 단어 라벨 'T+초', 미니맵 궤적, 강타 줌 펀치 1.3배."
+  }
+ },
+ "excluded": {
+  "Dg2Xjm5RrvV": "LIVE-CAM 실사 드럼 영상, 패널 없음"
+ }
+}
