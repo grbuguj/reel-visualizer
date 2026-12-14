@@ -30,7 +30,7 @@ function monoText(g, txt, x, y, size = 7, color = T.ink, weight = 400, align = '
 function specAt(freq) { if (!A.spec) return 0; return A.spec[A.binOf(freq)] || 0; }
 function specDbAt(freq, smooth = true) { if (!A.specS) return -100; const i = A.binOf(freq); return (smooth ? A.specS : A.specDb)[i]; }
 const IMG_CACHE = new Map();
-function getImg(src) { if (!src) return null; let im = IMG_CACHE.get(src); if (!im) { im = new Image(); im.src = src; IMG_CACHE.set(src, im); } return im.complete && im.naturalWidth ? im : null; }
+var getImg = function (src) { if (!src) return null; let im = IMG_CACHE.get(src); if (!im) { im = new Image(); im.src = src; IMG_CACHE.set(src, im); } return im.complete && im.naturalWidth ? im : null; }
 function drawCover(g, im, x, y, w, h, zoom = 1, ox = 0, oy = 0) { const s = Math.max(w / im.naturalWidth, h / im.naturalHeight) * zoom; const dw = im.naturalWidth * s, dh = im.naturalHeight * s; g.drawImage(im, x + (w - dw) / 2 + ox, y + (h - dh) / 2 + oy, dw, dh); }
 const offs = {}; function off(key, w, h) { let c = offs[key]; if (!c || c.width !== w || c.height !== h) { c = offs[key] = document.createElement('canvas'); c.width = w; c.height = h; } return c; }
 

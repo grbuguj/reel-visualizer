@@ -92,7 +92,7 @@ button.danger{background:#c0304a;color:#fff;border-color:#c0304a}
 <script>
   // always load the latest scripts (no stale cache while the app is being updated)
   window.BUILD = Date.now();
-  (async () => { for (const f of ['engine.js', 'sections.js', 'photo.js', 'sections2.js', 'sections_b.js', 'presets.js', 'presets_reels.js', 'editor.js']) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = f + '?v=' + window.BUILD; sc.onload = ok; sc.onerror = () => { console.warn('script missing', f); ok(); }; document.body.appendChild(sc); }); })();
+  (async () => { for (const f of ['engine.js', 'sections.js', 'moodimg.js', 'photo.js', 'sections2.js', 'sections_b.js', 'presets.js', 'presets_reels.js', 'presets_songs.js', 'editor.js']) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = f + '?v=' + window.BUILD; sc.onload = ok; sc.onerror = () => { console.warn('script missing', f); ok(); }; document.body.appendChild(sc); }); })();
 </script>
 </body>
 </html>
