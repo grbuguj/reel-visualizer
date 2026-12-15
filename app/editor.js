@@ -50,6 +50,7 @@ function drawUI() {
     const sel = s === S.sel || S.multi.includes(s); u.strokeStyle = sel ? '#ff3b6b' : 'rgba(80,90,255,.45)'; u.lineWidth = (sel ? 2 : 1) / k; u.setLineDash(sel ? [] : [4 / k, 3 / k]); u.strokeRect(s.x, s.y, s.w, s.h); u.setLineDash([]);
     u.font = `${10 / view.s}px sans-serif`; const lab = SECTIONS[s.type] ? SECTIONS[s.type].label.split(' (')[0] : s.type; const tw = u.measureText(lab).width;
     u.fillStyle = sel ? '#ff3b6b' : 'rgba(80,90,255,.75)'; u.fillRect(s.x, s.y - 13 / view.s, tw + 8 / view.s, 13 / view.s); u.fillStyle = '#fff'; u.fillText(lab, s.x + 4 / view.s, s.y - 3 / view.s);
+    if (sel && !S.multi.length) drawAnchors(s);
     if (sel && !S.multi.length) for (const [hx, hy] of handles(s)) { u.fillStyle = '#fff'; u.strokeStyle = '#ff3b6b'; const hs = 7 / view.s; u.fillRect(hx - hs / 2, hy - hs / 2, hs, hs); u.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs); }
   }
   if (drag && drag.mode === 'band') { const r = normRect(drag); u.strokeStyle = '#ff3b6b'; u.setLineDash([6 / view.s, 4 / view.s]); u.lineWidth = 1.5 / k; u.strokeRect(r.x, r.y, r.w, r.h); u.setLineDash([]); u.fillStyle = 'rgba(255,59,107,.07)'; u.fillRect(r.x, r.y, r.w, r.h); }
@@ -57,6 +58,25 @@ function drawUI() {
   if (S.arm) { u.fillStyle = 'rgba(24,192,122,.9)'; u.font = `${12 / view.s}px sans-serif`; u.fillText('드래그해서 「' + SECTIONS[S.arm].label.split(' (')[0] + '」 칸 그리기 (Esc 취소)', 10, BH - 12); }
 }
 
+// ---------- draggable text anchors (photo slideshow: lyrics / big word / title card) ----------
+function textAnchors(s) {
+  if (!s || s.type !== 'photo') return [];
+  const p = s.props, first = v => String(v || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+  return [
+    { label: '가사', xk: 'lyricX', yk: 'lyricY', x: p.lyricX ?? 0.03, y: p.lyricY ?? 0.58, sample: first(p.lyrics).split('/')[0] || '(가사 없음)' },
+    { label: '큰 글자', xk: 'bigX', yk: 'bigY', x: p.bigX ?? 0.7, y: p.bigY ?? 0.1, sample: p.bigWord || '(큰 글자 없음)' },
+    { label: '카드', xk: 'cardX', yk: 'cardY', x: p.cardX ?? 0.5, y: p.cardY ?? 0.5, sample: first(p.cards).split('|')[0] || '(카드 없음)' },
+  ].map(a => ({ ...a, px: s.x + s.w * a.x, py: s.y + s.h * a.y }));
+}
+function drawAnchors(s) {
+  for (const a of textAnchors(s)) {
+    const r = 6 / view.s; u.fillStyle = '#ffd23f'; u.strokeStyle = '#1b1b22'; u.lineWidth = 1.5 / view.s;
+    u.beginPath(); u.arc(a.px, a.py, r, 0, Math.PI * 2); u.fill(); u.stroke();
+    u.font = `600 ${11 / view.s}px sans-serif`; const txt = `${a.label} · ${a.sample.slice(0, 14)}`; const tw = u.measureText(txt).width;
+    u.fillStyle = 'rgba(27,27,34,.85)'; u.fillRect(a.px + r + 3 / view.s, a.py - 8 / view.s, tw + 8 / view.s, 16 / view.s);
+    u.fillStyle = '#ffd23f'; u.fillText(txt, a.px + r + 7 / view.s, a.py + 4 / view.s);
+  }
+}
 // ---------- mouse editing ----------
 const handles = s => [[s.x, s.y], [s.x + s.w / 2, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h / 2], [s.x + s.w, s.y + s.h], [s.x + s.w / 2, s.y + s.h], [s.x, s.y + s.h], [s.x, s.y + s.h / 2]];
 const toBase = e => { const r = ui.getBoundingClientRect(); return [(e.clientX - r.left) / view.s, (e.clientY - r.top) / view.s]; };
@@ -69,6 +89,7 @@ function setSel(list) { list = list.filter(Boolean); S.sel = list[0] || null; S.
 const inRect = (s, r) => s.x < r.x + r.w && s.x + s.w > r.x && s.y < r.y + r.h && s.y + s.h > r.y;
 ui.addEventListener('mousedown', e => {
   const [mx, my] = toBase(e); const hs = 8 / view.s;
+  if (S.sel && !S.multi.length) { const an = textAnchors(S.sel).find(a => Math.hypot(a.px - mx, a.py - my) < 10 / view.s); if (an) { drag = { mode: 'anchor', s: S.sel, an }; return; } }
   if (S.sel && !S.multi.length) { const hi = handles(S.sel).findIndex(([hx, hy]) => Math.abs(hx - mx) < hs && Math.abs(hy - my) < hs); if (hi >= 0) { drag = { mode: 'resize', hi, s: S.sel, orig: { ...S.sel }, mx, my }; return; } }
   if (S.arm) { drag = { mode: 'create', x0: snap(mx), y0: snap(my), x1: snap(mx), y1: snap(my) }; return; }
   const hit = [...S.sections].reverse().find(s => mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h);
@@ -83,9 +104,10 @@ ui.addEventListener('mousedown', e => {
   drag = { mode: 'move', group: selected().map(s => [s, s.x, s.y]), mx, my };
 });
 window.addEventListener('mousemove', e => {
-  if (!drag) { if (S.sel) { const [mx, my] = toBase(e); const hs = 8 / view.s; const hi = handles(S.sel).findIndex(([hx, hy]) => Math.abs(hx - mx) < hs && Math.abs(hy - my) < hs); ui.style.cursor = hi >= 0 ? ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'][hi] : (S.arm ? 'crosshair' : 'default'); } return; }
+  if (!drag) { if (S.sel) { const [mx, my] = toBase(e); const hs = 8 / view.s; const hi = handles(S.sel).findIndex(([hx, hy]) => Math.abs(hx - mx) < hs && Math.abs(hy - my) < hs); ui.style.cursor = (!S.multi.length && textAnchors(S.sel).some(an => Math.hypot(an.px - mx, an.py - my) < 10 / view.s)) ? 'grab' : hi >= 0 ? ['nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize', 'ew-resize'][hi] : (S.arm ? 'crosshair' : 'default'); } return; }
   const [mx, my] = toBase(e);
   if (drag.mode === 'create') { drag.x1 = snap(mx); drag.y1 = snap(my); }
+  if (drag.mode === 'anchor') { const s = drag.s; s.props[drag.an.xk] = Math.round(Math.min(1, Math.max(0, (mx - s.x) / s.w)) * 100) / 100; s.props[drag.an.yk] = Math.round(Math.min(1, Math.max(0, (my - s.y) / s.h)) * 100) / 100; }
   if (drag.mode === 'move') { const dx = snap(mx - drag.mx), dy = snap(my - drag.my); for (const [s, ox, oy] of drag.group) { s.x = ox + dx; s.y = oy + dy; } }
   if (drag.mode === 'band') { drag.x1 = mx; drag.y1 = my; const r = normRect(drag); setSel([...drag.add, ...S.sections.filter(s => inRect(s, r) && !drag.add.includes(s))]); }
   if (drag.mode === 'resize') { const s = drag.s, o = drag.orig, dx = mx - drag.mx, dy = my - drag.my, hi = drag.hi; let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h; if ([0, 6, 7].includes(hi)) x0 = snap(o.x + dx); if ([2, 3, 4].includes(hi)) x1 = snap(o.x + o.w + dx); if ([0, 1, 2].includes(hi)) y0 = snap(o.y + dy); if ([4, 5, 6].includes(hi)) y1 = snap(o.y + o.h + dy); s.x = Math.min(x0, x1 - 16); s.y = Math.min(y0, y1 - 16); s.w = Math.max(16, x1 - x0); s.h = Math.max(16, y1 - y0); state.delete(s.id); }
@@ -93,7 +115,7 @@ window.addEventListener('mousemove', e => {
 window.addEventListener('mouseup', () => {
   if (!drag) return;
   if (drag.mode === 'create') { const r = normRect(drag); if (r.w >= 16 && r.h >= 16) { const s = mkSection(S.arm, r.x, r.y, r.w, r.h); S.sections.push(s); setSel([s]); showTab('props'); } if (!window.event || !window.event.shiftKey) armType(null); renderProps(); }
-  if (drag.mode === 'band') renderProps();
+  if (drag.mode === 'band' || drag.mode === 'anchor') renderProps();
   drag = null; save(); if (S.sel && !S.multi.length) renderPropsValues();
 });
 window.addEventListener('keydown', e => {
@@ -231,6 +253,7 @@ function renderProps() {
   const pick = (accept, fn) => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = accept; fi.onchange = () => fi.files[0] && fn(fi.files[0]); fi.click(); };
   if (s.type === 'pianoRoll' && typeof window.importMidiToSection === 'function') { const b = document.createElement('button'); b.textContent = '🎹 MIDI 파일 불러오기 (미래 음표 미리 보기)'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('.mid,.midi,audio/midi', async f => { try { window.importMidiToSection(s, await f.arrayBuffer()); state.delete(s.id); renderProps(); save(); toast('MIDI를 불러왔어요'); } catch (err) { toast('MIDI를 못 읽었어요: ' + err.message, true); } }); box.appendChild(b); }
   // lyrics tidy: drop blank / decoration lines and repeated lines, pair lines as "a / b" so each stays on screen longer
+  if (s.type === 'photo') { const hn = document.createElement('div'); hn.className = 'hint'; hn.style.marginTop = '10px'; hn.textContent = '💡 화면의 노란 점(가사 · 큰 글자 · 카드)을 끌면 글자 위치가 바뀌어요.'; box.prepend(hn); }
   if (s.type === 'photo' && 'lyrics' in s.props) {
     const b = document.createElement('button'); b.textContent = '✂ 가사 정리 (두 줄씩 묶기 · 반복 줄 빼기)'; b.style.width = '100%'; b.style.marginTop = '10px';
     b.onclick = () => {
