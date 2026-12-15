@@ -136,11 +136,11 @@ Object.assign(PROP_UI, { night: 'color', treeColor: 'color', bulbs: [16, 140, 1]
 Object.assign(PROP_LABEL, { night: '밤하늘 색', treeColor: '트리 색', bulbs: '전구 개수', snow: '눈 양', star: '별 색', palette: '전구 색 조합', twinkle: '반짝임', sparks: '큰 타격 때 별 불꽃' });
 
 // ---- preset ----
-PRESETS['테마 · 크리스마스 (Merry Christmas)'] = { bg: '#f2ece1', sections: [
+PRESETS['테마 · 크리스마스 (Merry Christmas)'] = { theme: '크리스마스', bg: '#f1e9db', sections: [
   ['header', 44, 70, 632, 52, { brand: 'MERRY CHRISTMAS', title: '12 · 25 — silent night, warm lights', showBpm: true }],
   ['xmasTree', 44, 138, 300, 560, {}],
   ['photo', 356, 138, 320, 560, {
-    srcs: ['gen:xm-window', 'gen:xm-bokeh', 'gen:xm-ornament', 'gen:xm-gift', 'gen:xm-cabin'],
+    srcs: [], // your own photos (Ctrl+V); Christmas mood art is available as gen:xm-window / xm-bokeh / xm-ornament / xm-gift / xm-cabin
     advance: '마디', hold: 1, order: '랜덤', modes: '원본 위주', treatMix: 0.7, glitch: 0.15, mixAmt: 0.35,
     fxStair: true, fxSlice: false, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: false, fxInk: false,
     fxShatter: false, fxMosh: false, fxMosaic: true, fxDouble: true, fxMask: true, fxDroste: false, fxTear: false, fxMelt: false, fxMirror: false, fxCrop: true,

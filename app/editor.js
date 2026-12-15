@@ -9,7 +9,7 @@ const S = { sections: [], bg: '#e8e6eb', labelScale: 1.4, tone: null, sel: null,
 const state = new Map(); // runtime state per section id
 
 function mkSection(type, x, y, w, h, props = {}) { return { id: S.nextId++, type, x, y, w, h, props: { ...JSON.parse(JSON.stringify(SECTIONS[type].defaults)), ...props } }; }
-function loadPreset(name) { const p = PRESETS[name]; const miss = p.sections.filter(q => !SECTIONS[q[0]]).map(q => q[0]); S.sections = p.sections.filter(q => SECTIONS[q[0]]).map(([t, x, y, w, h, pr]) => mkSection(t, x, y, w, h, pr)); if (miss.length) toast('아직 없는 섹션은 빠졌어요: ' + miss.join(', '), true); S.bg = p.bg; $('bgColor').value = S.bg; S.sel = null; state.clear(); renderProps(); save(); }
+function loadPreset(name) { const p = PRESETS[name]; if (p.theme && typeof applyTheme === 'function') applyTheme(p.theme, false); const miss = p.sections.filter(q => !SECTIONS[q[0]]).map(q => q[0]); S.sections = p.sections.filter(q => SECTIONS[q[0]]).map(([t, x, y, w, h, pr]) => mkSection(t, x, y, w, h, pr)); if (miss.length) toast('아직 없는 섹션은 빠졌어요: ' + miss.join(', '), true); S.bg = p.bg; $('bgColor').value = S.bg; S.sel = null; state.clear(); renderProps(); save(); }
 
 // ---------- layout / scaling ----------
 let view = { s: 1, ox: 0, oy: 0 };
@@ -28,13 +28,15 @@ function frame() {
   A.update();
   g.setTransform(OUT, 0, 0, OUT, 0, 0);
   g.fillStyle = S.bg; g.fillRect(0, 0, BW, BH);
+  THEME_ACTIVE = (S.theme && THEMES[S.theme]) || null;
   for (const s of S.sections) {
     const def = SECTIONS[s.type]; if (!def) continue;
     let st = state.get(s.id); if (!st) { st = {}; state.set(s.id, st); }
     g.save();
-    try { def.draw(g, s, st, T); } catch (e) { g.restore(); g.save(); g.strokeStyle = 'red'; g.strokeRect(s.x, s.y, s.w, s.h); g.fillStyle = 'red'; g.font = '10px monospace'; g.fillText(String(e.message).slice(0, 60), s.x + 4, s.y + 14); if (!st.errLogged) { console.error(s.type, e); st.errLogged = true; } }
+    try { def.draw(g, themed(s), st, T); } catch (e) { g.restore(); g.save(); g.strokeStyle = 'red'; g.strokeRect(s.x, s.y, s.w, s.h); g.fillStyle = 'red'; g.font = '10px monospace'; g.fillText(String(e.message).slice(0, 60), s.x + 4, s.y + 14); if (!st.errLogged) { console.error(s.type, e); st.errLogged = true; } }
     g.restore();
   }
+  THEME_ACTIVE = null;
   applyTone();
   drawUI();
   liveInfo();
@@ -276,10 +278,10 @@ const undoStack = []; let lastSnap = null;
 const snap0 = () => ({ bg: S.bg, sections: S.sections.map(s => ({ ...s, props: { ...s.props, ...(Array.isArray(s.props.srcs) ? { srcs: [...s.props.srcs] } : {}) } })) });
 const snapKey = sn => JSON.stringify(sn.sections.map(s => [s.id, s.type, s.x, s.y, s.w, s.h, Object.entries(s.props).map(([k, v]) => Array.isArray(v) ? v.length + ':' + v.map(x => String(x).length).join(',') : typeof v === 'string' && v.length > 200 ? v.length : v)]));
 function pushUndo() { const sn = snap0(), k = snapKey(sn); if (lastSnap && lastSnap.k === k) return; if (lastSnap) { undoStack.push(lastSnap.sn); if (undoStack.length > 40) undoStack.shift(); } lastSnap = { sn, k }; }
-function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
-function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
-function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; if (d.labelScale) S.labelScale = d.labelScale; if (d.tone) S.tone = d.tone; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
-$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
+function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, theme: S.theme, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
+function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, theme: S.theme, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
+function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; if (d.labelScale) S.labelScale = d.labelScale; if (d.tone) S.tone = d.tone; S.theme = d.theme || null; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
+$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, theme: S.theme, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
 $('btnLoad').onclick = () => $('jsonIn').click();
 $('jsonIn').onchange = async () => { const f = $('jsonIn').files[0]; if (!f) return; const d = JSON.parse(await f.text()); S.bg = d.bg || S.bg; S.sections = d.sections.filter(s => SECTIONS[s.type]); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; state.clear(); S.sel = null; $('bgColor').value = S.bg; renderProps(); save(); $('jsonIn').value = ''; };
 
@@ -295,6 +297,57 @@ $('btnDemo').onclick = () => { A.startDemo(); resetStates(); status('데모음 �
 $('btnStop').onclick = () => { A.stop(); status('멈춤'); };
 A.listeners.push(ev => { if (ev === 'ended') status('소스가 끝났어요.'); });
 
+// ---- colour theme: one switch recolours every box (frames, text, chart colours); pictures are untouched
+const T_BASE = { ...T };
+const THEMES = {
+  '기본': null,
+  '크리스마스': { bg: '#f1e9db', hues: [356, 148, 356, 148, 42], neutral: 32, sat: 1.1,
+    T: { panel: '#f7f1e6', panelAlt: '#f3ebdc', border: '#d8c6a8', ink: '#2a1c16', inkSoft: '#8c6f5c', inkFaint: '#c9b59c', blue: '#b3262e', blueDeep: '#7d1820', blueSoft: '#e3a3a6', teal: '#2f7a4f', tealSoft: '#86bd9a', violet: '#b8862b', red: '#c8202c' } },
+  '겨울 눈': { bg: '#e9eef4', hues: [212, 196, 228], neutral: 212, sat: 0.9,
+    T: { panel: '#f4f7fb', panelAlt: '#eef3f9', border: '#c8d3e0', ink: '#1f2a3a', inkSoft: '#7b8aa0', inkFaint: '#b8c4d4', blue: '#3c6fb0', blueDeep: '#25497a', blueSoft: '#9dbbe0', teal: '#5f9cc0', tealSoft: '#a5cbe0', violet: '#6a7fc4', red: '#c0485a' } },
+  '따뜻한 필름': { bg: '#efe5d6', hues: [16, 34, 6], neutral: 30, sat: 0.85,
+    T: { panel: '#f6eee2', panelAlt: '#f2e8d8', border: '#d6c3a6', ink: '#3a2c24', inkSoft: '#8f7663', inkFaint: '#cdb89d', blue: '#b5603a', blueDeep: '#7e3d22', blueSoft: '#e2b49a', teal: '#8a8a4a', tealSoft: '#c2bf8e', violet: '#a5694a', red: '#b8432f' } },
+};
+const hexToHsl = h => { const n = parseInt(h.slice(1), 16), r = (n >> 16 & 255) / 255, g2 = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); let hh = mx === r ? ((g2 - b) / d) % 6 : mx === g2 ? (b - r) / d + 2 : (r - g2) / d + 4; return [(hh * 60 + 360) % 360, s, l]; };
+const hslToHex = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x2 = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2; const [r, g2, b] = h < 60 ? [c, x2, 0] : h < 120 ? [x2, c, 0] : h < 180 ? [0, c, x2] : h < 240 ? [0, x2, c] : h < 300 ? [x2, 0, c] : [c, 0, x2]; return '#' + [r, g2, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); };
+const THEME_CACHE = new Map();
+function themeColor(th, hex, slot) {
+  if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const k = S.theme + hex + slot; let v = THEME_CACHE.get(k); if (v) return v;
+  const [, s, l] = hexToHsl(hex);
+  v = s < 0.12 ? hslToHex(th.neutral, Math.min(0.25, s + 0.08), l) : hslToHex(th.hues[slot % th.hues.length], clamp(s * th.sat, 0.25, 0.85), l);
+  THEME_CACHE.set(k, v); return v;
+}
+function themed(s) {
+  const th = S.theme && THEMES[S.theme]; if (!th) return s;
+  const p = { ...s.props }; let slot = s.id || 0;
+  for (const key in p) if (PROP_UI[key] === 'color') p[key] = themeColor(th, p[key], slot++);
+  return { ...s, props: p };
+}
+// every colour string drawn on the stage canvas goes through the theme too (photos/images are drawImage → untouched)
+let THEME_ACTIVE = null; const THEME_OUT = new Set();
+function themeAny(v) {
+  const th = THEME_ACTIVE; if (THEME_OUT.has(v)) return v;
+  let k = S.theme + '|' + v, o = THEME_CACHE.get(k); if (o) return o;
+  let m, hex = null, a = null;
+  if ((m = /^#([0-9a-f]{3})$/i.exec(v))) hex = '#' + m[1].split('').map(c => c + c).join('');
+  else if (/^#[0-9a-f]{6}$/i.test(v)) hex = v;
+  else if ((m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(v))) { hex = '#' + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, '0')).join(''); a = m[4]; }
+  if (!hex) return v;
+  let h = 0; for (const c of hex) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const mapped = themeColor(th, hex.toLowerCase(), h % 7);
+  if (a !== undefined && a !== null) { const n = parseInt(mapped.slice(1), 16); o = `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; } else o = mapped;
+  THEME_CACHE.set(k, o); THEME_OUT.add(o); return o;
+}
+for (const prop of ['fillStyle', 'strokeStyle', 'shadowColor']) {
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+  Object.defineProperty(CanvasRenderingContext2D.prototype, prop, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, THEME_ACTIVE && this === g && typeof v === 'string' ? themeAny(v) : v); } });
+}
+function applyTheme(name, setBg) {
+  S.theme = THEMES[name] ? name : null; Object.assign(T, T_BASE, S.theme ? THEMES[name].T : {});
+  if (setBg) { S.bg = S.theme ? THEMES[name].bg : '#e8e6eb'; const bgc = $('bgColor'); if (bgc) bgc.value = S.bg; }
+  document.querySelectorAll('#themeChips .chip').forEach(b => b.classList.toggle('on', b.textContent === (S.theme || '기본')));
+}
 // ---- global tone: one filter over the whole picture (baked into the canvas so recordings get it too)
 const TONE0 = { hue: 0, sat: 1, bright: 1, contrast: 1, warm: 0, tint: '#2f6bff', tintAmt: 0, fade: 0 };
 const TONE_PRESETS = {
@@ -353,6 +406,7 @@ function setEdit(on) { S.showEdit = on; $('btnEdit').classList.toggle('on', on);
 $('btnEdit').onclick = () => setEdit(!S.showEdit);
 $('btnView').onclick = () => setEdit(!S.showEdit);
 window.addEventListener('keydown', e => { if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return; if (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ') setEdit(!S.showEdit); });
+{ const box = $('themeChips'); for (const n of Object.keys(THEMES)) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.onclick = () => { applyTheme(n, true); save(); }; box.appendChild(b); } applyTheme(S.theme || '기본', false); }
 { const box = $('tonePresets'); for (const n of Object.keys(TONE_PRESETS)) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.onclick = () => setTone(TONE_PRESETS[n], true); box.appendChild(b); }
   for (const k of ['hue', 'sat', 'bright', 'contrast', 'warm', 'tintAmt', 'fade']) $('tone_' + k).oninput = e => setTone({ [k]: +e.target.value });
   $('tone_tint').oninput = e => setTone({ tint: e.target.value, tintAmt: Math.max(0.3, (S.tone && S.tone.tintAmt) || 0) }); toneUI(); }
