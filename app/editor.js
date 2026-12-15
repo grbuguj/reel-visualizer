@@ -122,10 +122,19 @@ ui.addEventListener('drop', async e => {
   const [mx, my] = toBase(e);
   let s = [...S.sections].reverse().find(s => mx >= s.x && mx <= s.x + s.w && my >= s.y && my <= s.y + s.h && ('src' in s.props || 'srcs' in s.props));
   if (!s) { s = mkSection(files.length > 1 ? 'photo' : 'image', snap(mx - 120), snap(my - 160), 240, 320); S.sections.push(s); }
+  toSlideshow(s);
   if ('srcs' in s.props) { s.props.srcs = s.props.srcs || []; for (const f of files) s.props.srcs.push(await readImage(f)); state.delete(s.id); toast(`이미지 ${s.props.srcs.length}장 (순서대로 넘어가요)`); }
   else { s.props.src = await readImage(files[0]); toast(files.length > 1 ? '이 칸은 1장만 돼요 — 여러 장은 「사진 슬라이드」 칸에 놓으세요' : '이미지를 넣었어요'); }
   setSel([s]); renderProps(); save();
 });
+// a single-image box that already has a picture becomes a photo slideshow when more pictures arrive (keeps the old one first)
+function toSlideshow(s) {
+  if (s.type !== 'image' || !s.props.src || !SECTIONS.photo) return false;
+  const old = s.props.src; s.type = 'photo';
+  s.props = { ...JSON.parse(JSON.stringify(SECTIONS.photo.defaults)), cards: '', srcs: [old], frame: s.props.frame, brackets: s.props.brackets, title: s.props.title };
+  for (const k of Object.keys(s.props)) if (s.props[k] === undefined) delete s.props[k];
+  state.delete(s.id); toast('이미지 칸 → 사진 슬라이드 칸으로 바꿨어요 (기존 사진 유지 + 추가)'); return true;
+}
 // Ctrl+V: paste copied images into the selected section (photo slideshow appends; single-image sections replace)
 window.addEventListener('paste', async e => {
   const cd = e.clipboardData; let files = [...(cd?.files || [])].filter(f => f.type.startsWith('image/'));
@@ -133,6 +142,7 @@ window.addEventListener('paste', async e => {
   if (!files.length) return; // plain text paste keeps working in text fields
   e.preventDefault();
   let s = S.sel && ('srcs' in S.sel.props || 'src' in S.sel.props) ? S.sel : null;
+  if (s) toSlideshow(s);
   if (!s) { s = mkSection('photo', 160, 300, 400, 500); S.sections.push(s); toast('선택한 칸이 없어서 사진 슬라이드 칸을 새로 만들었어요'); }
   if ('srcs' in s.props) { s.props.srcs = Array.isArray(s.props.srcs) ? s.props.srcs : []; for (const f of files) s.props.srcs.push(await readImage(f)); toast(`붙여넣기 완료 · 이미지 ${s.props.srcs.length}장`); }
   else { s.props.src = await readImage(files[0]); toast('붙여넣기 완료'); }
