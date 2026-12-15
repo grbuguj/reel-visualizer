@@ -29,7 +29,7 @@ Object.assign(PRESETS, {
     ['titleColumn', 44, 138, 120, 1010, { text: 'ANTIFREEZE', meta: '201 / 2008', bg: '#0b1020', color: '#e9edf5' }],
     ['photo', 176, 138, 500, 520, {
       srcs: ['gen:af-snow-night', 'gen:af-frost-window', 'gen:af-city-lights', 'gen:af-ice', 'gen:af-tv-room'],
-      advance: 'LOW 타격', hold: 0.9, modes: '랜덤', duoColor: '#8fb3ff', glitch: 0.55,
+      advance: 'LOW 타격', hold: 0.9, modes: '원본 위주', duoColor: '#8fb3ff', glitch: 0.55,
       fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: false, fxRgb: true, fxScan: true, fxInk: true,
       cards: 'Antifreeze | 검정치마 / 201\n201 | 2008\nfrozen | wall\n얼지 않게 | antifreeze', cardEvery: 4,
       flash: true, flashColor: '#0b1020', bigWord: '', lyrics: '', lyricSize: 24, lyricColor: '#ffffff', typing: true, strike: true }],

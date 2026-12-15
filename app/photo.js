@@ -10,9 +10,9 @@
 //  - lyric typography with typing reveal, optional struck-through word and superscript "(maybe)"
 //  - ink-spread: black 8 px block mask eating the photo (≈70 frames), ending on a silhouette
 const PH_MODES = ['color', 'mono', 'duo', 'invert'];
-function phTreat(cg, w, h, mode, duoColor) {
-  if (mode === 'color') return;
-  const id = cg.getImageData(0, 0, w, h), d = id.data;
+function phTreat(cg, w, h, mode, duoColor, mix = 1) {
+  if (mode === 'color' || mix <= 0) return;
+  const id = cg.getImageData(0, 0, w, h), d = id.data; const orig = mix < 1 ? new Uint8ClampedArray(d) : null;
   const dc = hexRgb(duoColor || '#90a8fc');
   for (let i = 0; i < d.length; i += 4) {
     const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
@@ -20,6 +20,7 @@ function phTreat(cg, w, h, mode, duoColor) {
     else if (mode === 'duo') { const k = l / 255; d[i] = 60 + (dc[0] - 60) * k + (255 - dc[0]) * k * k * 0.5; d[i + 1] = 60 + (dc[1] - 60) * k + (255 - dc[1]) * k * k * 0.5; d[i + 2] = 72 + (dc[2] - 72) * k + (255 - dc[2]) * k * k * 0.5; }
     else if (mode === 'invert') { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; }
   }
+  if (orig) for (let i = 0; i < d.length; i += 4) { d[i] = orig[i] + (d[i] - orig[i]) * mix; d[i + 1] = orig[i + 1] + (d[i + 1] - orig[i + 1]) * mix; d[i + 2] = orig[i + 2] + (d[i + 2] - orig[i + 2]) * mix; }
   cg.putImageData(id, 0, 0);
 }
 function hexRgb(h) { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -33,7 +34,7 @@ function phScene(s, st, scene, w, h) {
   if (scene.kind === 'img') {
     const im = getImg(scene.src); if (!im) return null;
     drawCover(cg, im, 0, 0, w, h, 1 + (scene.zoom || 0), scene.ox || 0, scene.oy || 0);
-    phTreat(cg, c.width, c.height, scene.mode, s.props.duoColor);
+    phTreat(cg, c.width, c.height, scene.mode, s.props.duoColor, s.props.treatMix ?? 1);
   } else drawCard(cg, w, h, scene, s.props);
   st.cache.set(scene.key, c); if (st.cache.size > 40) st.cache.delete(st.cache.keys().next().value);
   return c;
@@ -67,7 +68,7 @@ SECTIONS.photo = {
   label: '사진 슬라이드 (여러 장·타격 전환·효과·카드·가사)', group: '이미지',
   defaults: {
     srcs: [], advance: 'LOW 타격', hold: 0.6, order: '순서대로',
-    modes: '랜덤', duoColor: '#90a8fc',
+    modes: '원본 위주', treatMix: 0.7, duoColor: '#90a8fc',
     fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: true, fxRgb: true, fxScan: true, fxInk: true, glitch: 0.6,
     cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4,
     flash: true, flashColor: '#244854', bigWord: 'NOT-だ',
@@ -81,11 +82,11 @@ SECTIONS.photo = {
     const srcs = (p.srcs && p.srcs.length ? p.srcs : (p.src ? [p.src] : []));
     const cards = (p.cards || '').split('\n').map(t => t.trim()).filter(Boolean);
     // ---- build playlist: images in order, a card after every `cardEvery` images ----
-    const sig = srcs.length + '|' + cards.join('§') + '|' + p.cardEvery + '|' + p.modes + '|' + p.order;
+    const sig = srcs.length + '|' + cards.join('§') + '|' + p.cardEvery + '|' + p.modes + '|' + p.order + '|' + p.treatMix;
     if (st.sig !== sig) {
       st.sig = sig; st.cache = new Map(); st.list = []; let ci = 0;
       srcs.forEach((src, i) => {
-        const mode = p.modes === '랜덤' ? (i === 0 ? 'color' : PH_MODES[Math.floor(rnd(PH_MODES.length))]) : p.modes === '원본' ? 'color' : p.modes === '흑백 1-bit' ? 'mono' : p.modes === '듀오톤' ? 'duo' : 'invert';
+        const mode = p.modes === '원본 위주' ? (i === 0 || rnd() < 0.75 ? 'color' : PH_MODES[1 + Math.floor(rnd(3))]) : p.modes === '랜덤' ? (i === 0 ? 'color' : PH_MODES[Math.floor(rnd(PH_MODES.length))]) : p.modes === '원본' ? 'color' : p.modes === '흑백 1-bit' ? 'mono' : p.modes === '듀오톤' ? 'duo' : 'invert';
         st.list.push({ kind: 'img', src, mode, key: 'i' + i + mode, zoom: rnd(0, 0.08), ox: rnd(-10, 10), oy: rnd(-10, 10) });
         if (cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci }); }
       });
@@ -165,12 +166,12 @@ SECTIONS.photo = {
 };
 Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
-  modes: ['랜덤', '원본', '흑백 1-bit', '듀오톤', '반전'], duoColor: 'color',
+  modes: ['원본 위주', '랜덤', '원본', '흑백 1-bit', '듀오톤', '반전'], treatMix: [0, 1, 0.05], duoColor: 'color',
   fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
   cards: 'textarea', cardEvery: [0, 20, 1], typing: 'bool', strike: 'bool',
 });
 Object.assign(PROP_LABEL, {
-  srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 처리', duoColor: '듀오톤 색',
+  srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 색 처리', treatMix: '색 처리 세기 (0=원본)', duoColor: '듀오톤 색',
   fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
   cards: '타이틀 카드', cardEvery: '카드 간격(장)', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
 });
