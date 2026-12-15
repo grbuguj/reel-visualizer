@@ -125,10 +125,21 @@ ui.addEventListener('drop', async e => {
   else { s.props.src = await readImage(files[0]); toast(files.length > 1 ? '이 칸은 1장만 돼요 — 여러 장은 「사진 슬라이드」 칸에 놓으세요' : '이미지를 넣었어요'); }
   setSel([s]); renderProps(); save();
 });
+// Ctrl+V: paste copied images into the selected section (photo slideshow appends; single-image sections replace)
+window.addEventListener('paste', async e => {
+  const files = [...(e.clipboardData?.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if (!files.length) return; // plain text paste keeps working in text fields
+  e.preventDefault();
+  let s = S.sel && ('srcs' in S.sel.props || 'src' in S.sel.props) ? S.sel : null;
+  if (!s) { s = mkSection('photo', 160, 300, 400, 500); S.sections.push(s); toast('선택한 칸이 없어서 사진 슬라이드 칸을 새로 만들었어요'); }
+  if ('srcs' in s.props) { s.props.srcs = Array.isArray(s.props.srcs) ? s.props.srcs : []; for (const f of files) s.props.srcs.push(await readImage(f)); toast(`붙여넣기 완료 · 이미지 ${s.props.srcs.length}장`); }
+  else { s.props.src = await readImage(files[0]); toast('붙여넣기 완료'); }
+  state.delete(s.id); setSel([s]); renderProps(); showTab('props'); save();
+});
 async function readImage(file) { // downscale big images so layouts stay saveable
   const url = URL.createObjectURL(file); const im = new Image(); im.src = url; await im.decode(); const max = 1400; const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
   const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-  return c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+  return c.toDataURL('image/jpeg', 0.88); // jpeg keeps layouts small enough for autosave
 }
 
 // ---------- palette & properties ----------
@@ -193,7 +204,7 @@ function renderProps() {
         arr.forEach((src, i) => { const c = document.createElement('div'); c.className = 'thumb'; c.draggable = true; const im = document.createElement('img'); im.src = src.startsWith('gen:') ? (typeof moodSrc === 'function' ? moodSrc(src) : '') : src; const nn = document.createElement('span'); nn.textContent = i + 1; const x = document.createElement('button'); x.textContent = '✕'; x.title = '빼기'; x.onclick = () => { arr.splice(i, 1); state.delete(s.id); renderProps(); save(); };
           c.ondragstart = ev => ev.dataTransfer.setData('text/idx', i); c.ondragover = ev => ev.preventDefault(); c.ondrop = ev => { ev.preventDefault(); ev.stopPropagation(); const from = +ev.dataTransfer.getData('text/idx'); if (isNaN(from)) return; const [m] = arr.splice(from, 1); arr.splice(i, 0, m); state.delete(s.id); renderProps(); save(); };
           c.append(im, nn, x); inp.appendChild(c); });
-        const add = document.createElement('button'); add.className = 'primary'; add.textContent = '+ 이미지 추가 (여러 장 가능)'; add.onclick = () => { const fi = $('imgIn'); fi.multiple = true; fi.onchange = async () => { for (const f of fi.files) arr.push(await readImage(f)); fi.value = ''; fi.multiple = false; state.delete(s.id); renderProps(); save(); toast(`이미지 ${arr.length}장`); }; fi.click(); };
+        const add = document.createElement('button'); add.className = 'primary'; add.textContent = '+ 이미지 추가 (여러 장 가능 · Ctrl+V 붙여넣기)'; add.onclick = () => { const fi = $('imgIn'); fi.multiple = true; fi.onchange = async () => { for (const f of fi.files) arr.push(await readImage(f)); fi.value = ''; fi.multiple = false; state.delete(s.id); renderProps(); save(); toast(`이미지 ${arr.length}장`); }; fi.click(); };
         inp.append(add); if (arr.length) { const clr = document.createElement('button'); clr.className = 'ghost'; clr.textContent = '전부 빼기'; clr.onclick = () => { arr.length = 0; state.delete(s.id); renderProps(); save(); }; inp.append(clr); }
         l.innerHTML = `${lab(key)} <b>${arr.length}장 · 끌어서 순서 변경</b>`;
       }
@@ -273,5 +284,6 @@ $('btnPreset').onclick = () => { if (S.sections.length && !confirm('지금 배�
 
 buildPalette();
 if (!restore()) loadPreset(Object.keys(PRESETS)[0]);
+pushUndo(); // baseline so the first edit after a reload can be undone
 $('bgColor').value = S.bg;
 fit(); requestAnimationFrame(frame);
