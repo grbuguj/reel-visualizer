@@ -128,7 +128,8 @@ ui.addEventListener('drop', async e => {
 });
 // Ctrl+V: paste copied images into the selected section (photo slideshow appends; single-image sections replace)
 window.addEventListener('paste', async e => {
-  const files = [...(e.clipboardData?.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  const cd = e.clipboardData; let files = [...(cd?.files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) files = [...(cd?.items || [])].filter(it => it.kind === 'file' && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
   if (!files.length) return; // plain text paste keeps working in text fields
   e.preventDefault();
   let s = S.sel && ('srcs' in S.sel.props || 'src' in S.sel.props) ? S.sel : null;
