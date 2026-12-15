@@ -18,7 +18,7 @@ function panelFrame(g, s, opt = {}) {
   g.fillStyle = opt.fill || p.fill || T.panel; g.strokeStyle = T.border; g.lineWidth = 1;
   roundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, 3); g.fill(); g.stroke();
   if (p.brackets !== false && opt.brackets !== false) {
-    g.strokeStyle = '#9a9aa6'; g.lineWidth = 1; const L = 7, i = 4;
+    g.strokeStyle = '#9a9aa6'; g.lineWidth = 1.2; const L = 8, i = 0.6; // brackets sit on the frame corners (no doubled inner frame)
     [[x + i, y + i, 1, 1], [x + w - i, y + i, -1, 1], [x + i, y + h - i, 1, -1], [x + w - i, y + h - i, -1, -1]].forEach(([cx, cy, dx, dy]) => { g.beginPath(); g.moveTo(cx, cy + L * dy); g.lineTo(cx, cy); g.lineTo(cx + L * dx, cy); g.stroke(); });
   }
   if (p.title) { g.fillStyle = T.ink; g.font = `600 7.5px ${T.mono}`; g.textBaseline = 'top'; g.fillText(p.title, x + 12, y + 10); }

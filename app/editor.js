@@ -311,11 +311,12 @@ let rec = null, chunks = [];
 $('btnRec').onclick = () => {
   const b = $('btnRec');
   if (rec) { rec.stop(); return; }
-  const vs = stage.captureStream(30); const tracks = [...vs.getVideoTracks()];
+  const [fps, mbps] = ($('recQ').value || '60|40').split('|').map(Number); try { localStorage.setItem('reelviz.recQ', $('recQ').value); } catch (e) { }
+  const vs = stage.captureStream(fps); const tracks = [...vs.getVideoTracks()];
   if (A.recDest) tracks.push(...A.recDest.stream.getAudioTracks()); else toast('소리 소스가 없어서 화면만 녹화돼요', true);
-  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const types = ['video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-  rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 16e6 }); chunks = [];
+  rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: mbps * 1e6, audioBitsPerSecond: 256000 }); chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   rec.onstop = () => { const blob = new Blob(chunks, { type: mime || 'video/webm' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reel-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '') + (mime.includes('mp4') ? '.mp4' : '.webm'); a.click(); rec = null; b.classList.remove('on'); b.textContent = '● 녹화 시작'; toast('녹화 파일을 저장했어요'); };
   rec.start(500); b.classList.add('on'); b.textContent = '■ 녹화 멈추고 저장';
@@ -331,6 +332,7 @@ window.addEventListener('keydown', e => { if (['INPUT', 'TEXTAREA', 'SELECT'].in
 { const box = $('tonePresets'); for (const n of Object.keys(TONE_PRESETS)) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.onclick = () => setTone(TONE_PRESETS[n], true); box.appendChild(b); }
   for (const k of ['hue', 'sat', 'bright', 'contrast', 'warm', 'tintAmt', 'fade']) $('tone_' + k).oninput = e => setTone({ [k]: +e.target.value });
   $('tone_tint').oninput = e => setTone({ tint: e.target.value, tintAmt: Math.max(0.3, (S.tone && S.tone.tintAmt) || 0) }); toneUI(); }
+{ const q = localStorage.getItem('reelviz.recQ'); if (q && [...$('recQ').options].some(o => o.value === q)) $('recQ').value = q; }
 $('labelScale').value = S.labelScale; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×';
 $('labelScale').oninput = () => { S.labelScale = +$('labelScale').value; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×'; save(); };
 $('bgColor').oninput = () => { S.bg = $('bgColor').value; save(); };
