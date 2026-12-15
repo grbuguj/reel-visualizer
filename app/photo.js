@@ -275,8 +275,8 @@ SECTIONS.photo = {
     fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: true, fxRgb: true, fxScan: true, fxInk: true, glitch: 0.6,
     mixAmt: 0.6, fxShatter: true, fxMosaic: true, fxTear: true, fxDouble: true, fxMelt: true, fxMask: true, fxMirror: true, fxMosh: true, fxCrop: true, fxDroste: true,
     cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4, cardMax: 2, cardGap: 12, flashMax: 2, flashGap: 12, cardOnImage: true, flashOnImage: true,
-    flash: true, flashColor: '#244854', bigWord: 'NOT-だ',
-    lyrics: '', lyricSize: 26, lyricColor: '#ffffff', typing: true, strike: true,
+    flash: true, flashColor: '#244854', bigWord: 'NOT-だ', bigWordMode: '시작할 때 (제목)', bigWordSec: 2, bigWordDir: '세로', bigX: 0.7, bigY: 0.1, bigScale: 1, bigColor: '#eef3f3',
+    lyrics: '', lyricSize: 26, lyricColor: '#ffffff', lyricX: 0.03, lyricY: 0.58, typing: true, strike: true,
     zoomPulse: 0.02, brackets: false,
   },
   draw(g, s, st) {
@@ -381,20 +381,40 @@ SECTIONS.photo = {
     if (A.t < (st.lastSeenT ?? 0) - 1) { st.swapN = 0; st.cardOv = null; st.cardCount = 0; st.flashCount = 0; st.lastCard = st.lastFlash = undefined; st.didFlash = false; } st.lastSeenT = A.t;
     // flash: first big hit always, then 30% — but at most flashMax per song, flashGap seconds apart (0 = no limit)
     { const maxF = p.flashMax ?? 2, gapF = p.flashGap ?? 12; const ok = (maxF <= 0 || (st.flashCount || 0) < maxF) && A.t - (st.lastFlash ?? -1e9) >= gapF;
-      if (p.flash && A.bigHit && ok && (!st.didFlash || rnd() < 0.3)) { st.flashUntil = A.t + 0.7; st.didFlash = true; st.flashCount = (st.flashCount || 0) + 1; st.lastFlash = A.t; } }
-    if (A.t < st.flashUntil) {
-      if (!(p.flashOnImage && img)) { g.fillStyle = p.flashColor; g.fillRect(x, y, w, h); }
-      if (img && !p.flashOnImage) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-      if (p.bigWord && !(scene && scene.kind === 'card')) { g.save(); if (p.flashOnImage) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.globalAlpha = Math.min(1, (st.flashUntil - A.t) / 0.15, (0.7 - (st.flashUntil - A.t)) / 0.06 + 0.2); } g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3');  g.restore(); }
+      if ((p.bigWordMode || '시작할 때 (제목)') === '큰 타격 때' && p.flash && A.bigHit && ok && (!st.didFlash || rnd() < 0.3)) { st.flashUntil = A.t + 0.7; st.didFlash = true; st.flashCount = (st.flashCount || 0) + 1; st.lastFlash = A.t; } }
+    // ---- big word: title at the start (default) or flash on a big hit ----
+    {
+      const startMode = (p.bigWordMode || '시작할 때 (제목)') !== '큰 타격 때';
+      let a = 0;
+      if (startMode) { const sec = p.bigWordSec ?? 2; if (p.flash && A.running && A.t < sec + 0.45) a = Math.max(0, Math.min(1, A.t / 0.25, (sec + 0.45 - A.t) / 0.45)); }
+      else if (A.t < st.flashUntil) {
+        if (!(p.flashOnImage && img)) { g.fillStyle = p.flashColor; g.fillRect(x, y, w, h); }
+        if (img && !p.flashOnImage) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+        a = p.flashOnImage ? Math.max(0, Math.min(1, (st.flashUntil - A.t) / 0.15, (0.7 - (st.flashUntil - A.t)) / 0.06 + 0.2)) : 1;
+      }
+      if (a > 0 && p.bigWord && !(scene && scene.kind === 'card')) {
+        g.save(); g.globalAlpha = a; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.fillStyle = p.bigColor || '#eef3f3';
+        const chars = [...p.bigWord], bx = x + w * (p.bigX ?? 0.7), by = y + h * (p.bigY ?? 0.1), k = p.bigScale ?? 1;
+        if ((p.bigWordDir || '세로') === '세로') {
+          const sz = Math.min(w * 0.3, h / (chars.length + 1)) * k; g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center';
+          chars.forEach((ch, i) => g.fillText(ch, bx, by + (i + 1) * sz * 1.02));
+        } else {
+          let sz = Math.min(h * 0.16, w * 0.9 / Math.max(1, chars.length * 0.62)) * k; g.font = `900 ${sz}px ${T.sans}`; const tw = g.measureText(p.bigWord).width; if (tw > w * 0.92) { sz *= w * 0.92 / tw; g.font = `900 ${sz}px ${T.sans}`; }
+          g.textAlign = 'center'; g.fillText(p.bigWord, bx, by + sz);
+        }
+        g.textAlign = 'left'; g.restore();
+        if (!startMode) monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3');
+      }
     }
+
     // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
     const lines = (p.lyrics || '').split('\n').map(l => l.trim()).filter(Boolean);
     if (lines.length) {
       if (st.lyLast !== st.lastSwap) { st.lyLast = st.lastSwap; st.lyI = (st.lyI === undefined ? 0 : st.lyI + 1) % lines.length; st.lyStart = A.t; st.lyStrike = p.strike && rnd() < 0.3; }
       const raw = lines[st.lyI || 0]; const shown = p.typing ? raw.slice(0, Math.floor((A.t - (st.lyStart || 0)) * 28) + 1) : raw;
       g.font = `800 ${p.lyricSize}px ${T.sans}`; g.fillStyle = p.lyricColor; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5;
-      const parts = shown.split('/').map(t => t.trim()); const ly0 = y + h * 0.58;
-      parts.forEach((t, i) => { const yy = ly0 + i * p.lyricSize * 1.1; g.fillText(t, x + 14, yy); if (st.lyStrike && i === parts.length - 1 && t.length > 2 && shown.length === raw.length) { const words = t.split(' '); const last = words[words.length - 1]; const pre = g.measureText(words.slice(0, -1).join(' ') + (words.length > 1 ? ' ' : '')).width; const lw = g.measureText(last).width; g.fillRect(x + 14 + pre, yy - p.lyricSize * 0.33, lw, 2); monoText(g, '(maybe)', x + 16 + pre + lw, yy - p.lyricSize * 0.7, p.lyricSize * 0.32, p.lyricColor); } });
+      const parts = shown.split('/').map(t => t.trim()); const ly0 = y + h * (p.lyricY ?? 0.58); const lx = x + w * (p.lyricX ?? 0.03);
+      parts.forEach((t, i) => { const yy = ly0 + i * p.lyricSize * 1.1; g.fillText(t, lx, yy); if (st.lyStrike && i === parts.length - 1 && t.length > 2 && shown.length === raw.length) { const words = t.split(' '); const last = words[words.length - 1]; const pre = g.measureText(words.slice(0, -1).join(' ') + (words.length > 1 ? ' ' : '')).width; const lw = g.measureText(last).width; g.fillRect(lx + pre, yy - p.lyricSize * 0.33, lw, 2); monoText(g, '(maybe)', x + 16 + pre + lw, yy - p.lyricSize * 0.7, p.lyricSize * 0.32, p.lyricColor); } });
       g.shadowBlur = 0;
     }
     // ---- scanlines (2 px period) ----
@@ -406,12 +426,12 @@ Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
   modes: ['원본 위주', '감성 필름 세트', '그래픽 세트', '랜덤 (전부)', '랜덤', ...Object.values(PH_LOOKS)], treatMix: [0, 1, 0.05], duoColor: 'color',
   mixAmt: [0, 1, 0.05], fxShatter: 'bool', fxMosaic: 'bool', fxTear: 'bool', fxDouble: 'bool', fxMelt: 'bool', fxMask: 'bool', fxMirror: 'bool', fxMosh: 'bool', fxCrop: 'bool', fxDroste: 'bool', fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
-  cards: 'textarea', cardEvery: [0, 20, 1], cardMax: [0, 20, 1], cardGap: [0, 60, 1], flashMax: [0, 20, 1], flashGap: [0, 60, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
+  cards: 'textarea', bigWordMode: ['시작할 때 (제목)', '큰 타격 때'], bigWordSec: [0.5, 8, 0.1], bigWordDir: ['세로', '가로'], bigX: [0, 1, 0.01], bigY: [0, 1, 0.01], bigScale: [0.3, 2, 0.05], bigColor: 'color', lyricX: [0, 1, 0.01], lyricY: [0, 1, 0.01], cardEvery: [0, 20, 1], cardMax: [0, 20, 1], cardGap: [0, 60, 1], flashMax: [0, 20, 1], flashGap: [0, 60, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
 });
 Object.assign(PROP_LABEL, {
   srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 색 처리', treatMix: '색 처리 세기 (0=원본)', duoColor: '듀오톤 색',
   mixAmt: '섞기·부수기 세기', fxShatter: '유리처럼 부서지며 전환', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
   fxMelt: '세로로 녹아내리기', fxMask: '도형 창으로 다른 사진', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
   fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
-  cards: '타이틀 카드', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
+  cards: '타이틀 카드', bigWordMode: '큰 글자 나오는 때', bigWordSec: '시작 큰 글자 보이는 시간(초)', bigWordDir: '큰 글자 방향', bigX: '큰 글자 가로 위치', bigY: '큰 글자 세로 위치', bigScale: '큰 글자 크기', bigColor: '큰 글자 색', lyricX: '가사 가로 위치', lyricY: '가사 세로 위치', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
 });
