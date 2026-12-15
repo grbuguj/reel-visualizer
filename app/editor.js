@@ -5,7 +5,7 @@ const stage = $('stage'), g = stage.getContext('2d'), ui = $('ui'), u = ui.getCo
 // global small-text scale: every font up to 14px drawn on the stage is enlarged by S.labelScale (reference labels are 6–8px)
 { const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
   Object.defineProperty(g, 'font', { get() { return desc.get.call(this); }, set(v) { const k = S.labelScale || 1; if (k !== 1) v = String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => (+n <= 14 ? (+n * k).toFixed(2) : n) + 'px'); desc.set.call(this, v); }, configurable: true }); }
-const S = { sections: [], bg: '#e8e6eb', labelScale: 1.4, sel: null, arm: null, grid: true, showEdit: true, snap: 4, nextId: 1 };
+const S = { sections: [], bg: '#e8e6eb', labelScale: 1.4, tone: null, sel: null, arm: null, grid: true, showEdit: true, snap: 4, nextId: 1 };
 const state = new Map(); // runtime state per section id
 
 function mkSection(type, x, y, w, h, props = {}) { return { id: S.nextId++, type, x, y, w, h, props: { ...JSON.parse(JSON.stringify(SECTIONS[type].defaults)), ...props } }; }
@@ -35,6 +35,7 @@ function frame() {
     try { def.draw(g, s, st, T); } catch (e) { g.restore(); g.save(); g.strokeStyle = 'red'; g.strokeRect(s.x, s.y, s.w, s.h); g.fillStyle = 'red'; g.font = '10px monospace'; g.fillText(String(e.message).slice(0, 60), s.x + 4, s.y + 14); if (!st.errLogged) { console.error(s.type, e); st.errLogged = true; } }
     g.restore();
   }
+  applyTone();
   drawUI();
   liveInfo();
   requestAnimationFrame(frame);
@@ -229,10 +230,10 @@ const undoStack = []; let lastSnap = null;
 const snap0 = () => ({ bg: S.bg, sections: S.sections.map(s => ({ ...s, props: { ...s.props, ...(Array.isArray(s.props.srcs) ? { srcs: [...s.props.srcs] } : {}) } })) });
 const snapKey = sn => JSON.stringify(sn.sections.map(s => [s.id, s.type, s.x, s.y, s.w, s.h, Object.entries(s.props).map(([k, v]) => Array.isArray(v) ? v.length + ':' + v.map(x => String(x).length).join(',') : typeof v === 'string' && v.length > 200 ? v.length : v)]));
 function pushUndo() { const sn = snap0(), k = snapKey(sn); if (lastSnap && lastSnap.k === k) return; if (lastSnap) { undoStack.push(lastSnap.sn); if (undoStack.length > 40) undoStack.shift(); } lastSnap = { sn, k }; }
-function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
-function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
-function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; if (d.labelScale) S.labelScale = d.labelScale; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
-$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
+function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
+function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
+function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; if (d.labelScale) S.labelScale = d.labelScale; if (d.tone) S.tone = d.tone; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
+$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, labelScale: S.labelScale, tone: S.tone, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
 $('btnLoad').onclick = () => $('jsonIn').click();
 $('jsonIn').onchange = async () => { const f = $('jsonIn').files[0]; if (!f) return; const d = JSON.parse(await f.text()); S.bg = d.bg || S.bg; S.sections = d.sections.filter(s => SECTIONS[s.type]); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; state.clear(); S.sel = null; $('bgColor').value = S.bg; renderProps(); save(); $('jsonIn').value = ''; };
 
@@ -247,6 +248,34 @@ $('btnDemo').onclick = () => { A.startDemo(); resetStates(); status('데모음 �
 $('btnStop').onclick = () => { A.stop(); status('멈춤'); };
 A.listeners.push(ev => { if (ev === 'ended') status('소스가 끝났어요.'); });
 
+// ---- global tone: one filter over the whole picture (baked into the canvas so recordings get it too)
+const TONE0 = { hue: 0, sat: 1, bright: 1, contrast: 1, warm: 0, tint: '#2f6bff', tintAmt: 0, fade: 0 };
+const TONE_PRESETS = {
+  '원본': {}, '차갑게': { warm: -0.35, sat: 0.9 }, '따뜻하게': { warm: 0.4, sat: 1.05 }, '빈티지 필름': { warm: 0.3, sat: 0.7, contrast: 0.9, fade: 0.12 },
+  '흑백': { sat: 0, contrast: 1.1 }, '블루 틴트': { tint: '#2f6bff', tintAmt: 0.45, sat: 0.9 }, '민트': { tint: '#3fc8a8', tintAmt: 0.4 },
+  '노을 핑크': { tint: '#ff7a9a', tintAmt: 0.35, warm: 0.15 }, '밤 (어둡게)': { bright: 0.75, contrast: 1.15, warm: -0.2 }, '파스텔': { sat: 0.6, bright: 1.08, fade: 0.15 },
+};
+let toneBuf = null;
+function toneOn(o) { return o && (o.hue || o.sat !== 1 || o.bright !== 1 || o.contrast !== 1 || o.warm || o.tintAmt > 0 || o.fade > 0); }
+function applyTone() {
+  const o = S.tone && { ...TONE0, ...S.tone }; if (!toneOn(o)) return;
+  if (!toneBuf || toneBuf.width !== stage.width || toneBuf.height !== stage.height) { toneBuf = document.createElement('canvas'); toneBuf.width = stage.width; toneBuf.height = stage.height; }
+  const b = toneBuf.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(stage, 0, 0); b.globalCompositeOperation = 'source-over';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const f = []; if (o.hue) f.push(`hue-rotate(${o.hue}deg)`); if (o.sat !== 1) f.push(`saturate(${o.sat})`); if (o.bright !== 1) f.push(`brightness(${o.bright})`); if (o.contrast !== 1) f.push(`contrast(${o.contrast})`);
+  g.filter = f.join(' ') || 'none'; g.globalCompositeOperation = 'copy'; g.drawImage(toneBuf, 0, 0); g.filter = 'none';
+  const W = stage.width, H = stage.height;
+  if (o.warm) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = Math.min(1, Math.abs(o.warm)); g.fillStyle = o.warm > 0 ? '#ff9a3c' : '#3c8cff'; g.fillRect(0, 0, W, H); }
+  if (o.tintAmt > 0) { g.globalCompositeOperation = 'color'; g.globalAlpha = Math.min(1, o.tintAmt); g.fillStyle = o.tint; g.fillRect(0, 0, W, H); }
+  if (o.fade > 0) { g.globalCompositeOperation = 'lighten'; g.globalAlpha = 1; g.fillStyle = `rgb(${Math.round(o.fade * 255)},${Math.round(o.fade * 250)},${Math.round(o.fade * 240)})`; g.fillRect(0, 0, W, H); }
+  g.restore();
+}
+function toneUI() {
+  const o = { ...TONE0, ...(S.tone || {}) };
+  for (const k of ['hue', 'sat', 'bright', 'contrast', 'warm', 'tintAmt', 'fade']) { const el = $('tone_' + k); if (el) { el.value = o[k]; $('tone_' + k + 'V').textContent = k === 'hue' ? Math.round(o[k]) + '°' : (+o[k]).toFixed(2); } }
+  $('tone_tint').value = o.tint;
+}
+function setTone(patch, reset) { S.tone = { ...(reset ? TONE0 : { ...TONE0, ...(S.tone || {}) }), ...patch }; toneUI(); save(); }
 function liveInfo() {
   $('lvl').style.width = Math.round(Math.max(0, Math.min(1, (A.rmsDb + 60) / 60)) * 100) + '%';
   if (!A.running) { $('live').textContent = ''; return; }
@@ -276,6 +305,9 @@ function setEdit(on) { S.showEdit = on; $('btnEdit').classList.toggle('on', on);
 $('btnEdit').onclick = () => setEdit(!S.showEdit);
 $('btnView').onclick = () => setEdit(!S.showEdit);
 window.addEventListener('keydown', e => { if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return; if (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ') setEdit(!S.showEdit); });
+{ const box = $('tonePresets'); for (const n of Object.keys(TONE_PRESETS)) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.onclick = () => setTone(TONE_PRESETS[n], true); box.appendChild(b); }
+  for (const k of ['hue', 'sat', 'bright', 'contrast', 'warm', 'tintAmt', 'fade']) $('tone_' + k).oninput = e => setTone({ [k]: +e.target.value });
+  $('tone_tint').oninput = e => setTone({ tint: e.target.value, tintAmt: Math.max(0.3, (S.tone && S.tone.tintAmt) || 0) }); toneUI(); }
 $('labelScale').value = S.labelScale; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×';
 $('labelScale').oninput = () => { S.labelScale = +$('labelScale').value; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×'; save(); };
 $('bgColor').oninput = () => { S.bg = $('bgColor').value; save(); };
