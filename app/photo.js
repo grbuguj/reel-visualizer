@@ -240,15 +240,17 @@ function drawCard(cg, w, h, sc, p, onImg = false) {
   const [big, small] = sc.text.split('|').map(t => (t || '').trim());
   const style = sc.style;
   const bg = style === 'dark' ? (p.flashColor || '#244854') : style === 'black' ? '#0d0d10' : style === 'blue' ? '#2f3fa8' : '#f3f3f1';
-  const fg = style === 'light' ? '#111114' : '#f2f4f4';
-  if (onImg) { // tint the picture so the text reads, keep the photo visible
+  const fg = style === 'light' && onImg !== 'text' ? '#111114' : '#f2f4f4';
+  if (onImg === 'text') { // text only, over the live photo: soft shadow for legibility
+    cg.shadowColor = 'rgba(0,0,0,.55)'; cg.shadowBlur = 10; cg.shadowOffsetY = 1;
+  } else if (onImg) { // tint the picture so the text reads, keep the photo visible
     const gr = cg.createLinearGradient(0, 0, 0, h); const a = style === 'light' ? 0.42 : 0.5;
     cg.globalAlpha = a; cg.fillStyle = style === 'wall' ? '#0d0d10' : bg; cg.fillRect(0, 0, w, h); cg.globalAlpha = 1;
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, style === 'light' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.35)'); cg.fillStyle = gr; cg.fillRect(0, 0, w, h);
   } else { cg.fillStyle = bg; cg.fillRect(0, 0, w, h); }
   const cjk = /[぀-ヿ㐀-鿿가-힯]/.test(big) && big.length <= 8;
   if (style === 'wall') { // repeated text wallpaper
-    if (!onImg) { cg.fillStyle = '#0d0d10'; cg.fillRect(0, 0, w, h); } cg.fillStyle = '#e8e8e8'; cg.font = `500 ${Math.max(9, w / 22)}px "Courier New",monospace`;
+    if (!onImg) { cg.fillStyle = '#0d0d10'; cg.fillRect(0, 0, w, h); } cg.fillStyle = onImg === 'text' ? 'rgba(240,240,240,.75)' : '#e8e8e8'; cg.font = `500 ${Math.max(9, w / 22)}px "Courier New",monospace`;
     const lh = Math.max(11, w / 18); for (let y = lh, k = 0; y < h + lh; y += lh, k++) cg.fillText((big + '  ').repeat(8), -((k * 37) % 80), y);
     return;
   }
@@ -292,7 +294,7 @@ SECTIONS.photo = {
         const set = PH_SETS[p.modes]; const pickFrom = a => a[Math.floor(rnd(a.length))];
         const mode = p.modes === '원본 위주' ? (i === 0 || rnd() < 0.6 ? 'color' : pickFrom(PH_SOFT)) : set ? (i === 0 && p.modes === '랜덤' ? 'color' : pickFrom(set)) : (inv[p.modes] || legacy[p.modes] || 'color');
         st.list.push({ kind: 'img', src, mode, key: 'i' + i + mode, zoom: rnd(0, 0.08), ox: rnd(-10, 10), oy: rnd(-10, 10) });
-        if (cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci, bgSrc: p.cardOnImage ? srcs[(i + 1) % srcs.length] : null }); }
+        if (!p.cardOnImage && cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci, bgSrc: p.cardOnImage ? srcs[(i + 1) % srcs.length] : null }); }
       });
       if (!srcs.length && cards.length) cards.forEach((t, i) => st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style: /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][i % 4], key: 'c' + i }));
       st.idx = 0; st.lastSwap = -9; st.trans = null;
@@ -312,6 +314,15 @@ SECTIONS.photo = {
         else { st.cardCount = (st.cardCount || 0) + 1; st.lastCard = A.t; }
       }
       st.lastSwap = A.t;
+      if (p.cardOnImage && cards.length && p.cardEvery > 0) {
+        st.swapN = (st.swapN || 0) + 1;
+        const maxC = p.cardMax ?? 2, gap = p.cardGap ?? 12;
+        if (st.swapN % p.cardEvery === 0 && (maxC <= 0 || (st.cardCount || 0) < maxC) && A.t - (st.lastCard ?? -1e9) >= gap) {
+          const ci = st.cardI = ((st.cardI ?? -1) + 1) % cards.length; const t = cards[ci];
+          st.cardOv = { text: t.replace(/\|\s*wall\s*$/i, ''), style: /\|\s*wall\s*$/i.test(t) ? 'wall' : 'text', start: A.t };
+          st.cardCount = (st.cardCount || 0) + 1; st.lastCard = A.t;
+        }
+      }
       if (p.fxShatter && list[prev] && list[prev].kind === 'img' && rnd() < p.mixAmt * 0.45) st.shatter = phMakeShatter(prev, A.t);
       else if (p.fxStair && rnd() < 0.35) st.trans = { from: prev, start: A.t, dur: 0.2, seed: Math.floor(rnd(1e6)) };
       if (p.fxInk && rnd() < 0.08) st.ink = { start: A.t, dur: 2.3, seed: Math.floor(rnd(1e6)) };
@@ -358,16 +369,23 @@ SECTIONS.photo = {
     }
     // ---- inversion flash on big hits (first one guaranteed, later ones 30%) ----
     st.flashUntil = st.flashUntil || 0;
+    // ---- title card as text over the current photo (fades in/out, ~1.2 s) ----
+    if (st.cardOv) {
+      const u = (A.t - st.cardOv.start) / 1.2;
+      if (u >= 1 || u < 0) st.cardOv = null; else {
+        g.save(); g.globalAlpha = Math.min(1, u / 0.08, (1 - u) / 0.15); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+        drawCard(g, w, h, st.cardOv, p, 'text'); g.restore();
+      }
+    }
     // song restarted / seeked back -> counters reset
-    if (A.t < (st.lastSeenT ?? 0) - 1) { st.cardCount = 0; st.flashCount = 0; st.lastCard = st.lastFlash = undefined; st.didFlash = false; } st.lastSeenT = A.t;
+    if (A.t < (st.lastSeenT ?? 0) - 1) { st.swapN = 0; st.cardOv = null; st.cardCount = 0; st.flashCount = 0; st.lastCard = st.lastFlash = undefined; st.didFlash = false; } st.lastSeenT = A.t;
     // flash: first big hit always, then 30% — but at most flashMax per song, flashGap seconds apart (0 = no limit)
     { const maxF = p.flashMax ?? 2, gapF = p.flashGap ?? 12; const ok = (maxF <= 0 || (st.flashCount || 0) < maxF) && A.t - (st.lastFlash ?? -1e9) >= gapF;
       if (p.flash && A.bigHit && ok && (!st.didFlash || rnd() < 0.3)) { st.flashUntil = A.t + 0.7; st.didFlash = true; st.flashCount = (st.flashCount || 0) + 1; st.lastFlash = A.t; } }
     if (A.t < st.flashUntil) {
-      if (p.flashOnImage && img) { g.globalAlpha = 0.5; g.fillStyle = p.flashColor; g.fillRect(x, y, w, h); g.globalAlpha = 1; }
-      else g.fillStyle = p.flashColor, g.fillRect(x, y, w, h);
+      if (!(p.flashOnImage && img)) { g.fillStyle = p.flashColor; g.fillRect(x, y, w, h); }
       if (img && !p.flashOnImage) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-      if (p.bigWord && !(scene && scene.kind === 'card')) { g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3'); }
+      if (p.bigWord && !(scene && scene.kind === 'card')) { g.save(); if (p.flashOnImage) { g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.globalAlpha = Math.min(1, (st.flashUntil - A.t) / 0.15, (0.7 - (st.flashUntil - A.t)) / 0.06 + 0.2); } g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3');  g.restore(); }
     }
     // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
     const lines = (p.lyrics || '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -395,5 +413,5 @@ Object.assign(PROP_LABEL, {
   mixAmt: '섞기·부수기 세기', fxShatter: '유리처럼 부서지며 전환', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
   fxMelt: '세로로 녹아내리기', fxMask: '도형 창으로 다른 사진', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
   fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
-  cards: '타이틀 카드', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드를 사진 위에', flashOnImage: '플래시를 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
+  cards: '타이틀 카드', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
 });
