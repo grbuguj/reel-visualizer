@@ -366,9 +366,9 @@ SECTIONS.photo = {
         st.bag = (st.bag || []).filter(i => i < list.length);
         if (!st.bag.length) { st.bag = list.map((_, i) => i).filter(i => i !== prev); for (let i = st.bag.length - 1; i > 0; i--) { const j = Math.floor(rnd(i + 1)); [st.bag[i], st.bag[j]] = [st.bag[j], st.bag[i]]; } }
         const bi = PH_W ? st.bag.findIndex(i => phReady(st, list[i])) : 0;
-        if (bi >= 0) st.idx = st.bag.splice(bi, 1)[0];
+        st.idx = st.bag.splice(bi >= 0 ? bi : 0, 1)[0]; // nothing ready yet: take it anyway (one-off sync build) rather than sticking on one photo
       } else { st.idx = (st.idx + 1) % list.length; if (st.idx === prev) st.idx = (st.idx + 1) % list.length; }
-      if (p.order !== '랜덤' && PH_W && !phReady(st, list[st.idx])) { let j = st.idx, n = 0; while (n++ < list.length && (!phReady(st, list[j]) || j === prev)) j = (j + 1) % list.length; st.idx = phReady(st, list[j]) && j !== prev ? j : prev; }
+      if (p.order !== '랜덤' && PH_W && !phReady(st, list[st.idx])) { let j = st.idx, n = 0; while (n++ < list.length && (!phReady(st, list[j]) || j === prev)) j = (j + 1) % list.length; if (phReady(st, list[j]) && j !== prev) st.idx = j; }
       // title cards: at most cardMax per song, at least cardGap seconds apart (0 = no limit)
       if (list[st.idx] && list[st.idx].kind === 'card') {
         const maxC = p.cardMax ?? 2, gap = p.cardGap ?? 12, over = (maxC > 0 && (st.cardCount || 0) >= maxC) || A.t - (st.lastCard ?? -1e9) < gap;
