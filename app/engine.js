@@ -111,7 +111,56 @@ A.startFile = async (file) => {
   A.el.src = URL.createObjectURL(file); A.fileName = file.name;
   await A.buildGraph(A.elNode); A.elNode.connect(A.ctx.destination);
   await A.el.play(); A.sourceKind = 'file'; A.reset(); A.running = true;
+  if (A.fileNotesName !== file.name || !A.fileNotes) { A.fileNotesName = file.name; A.analyzeFileNotes(file); }
   A.el.onended = () => { A.running = false; A.listeners.forEach(f => f('ended')); };
+};
+// Files: pre-analyse the whole song once (same tracker as live, in a worker) so the piano roll can show FUTURE notes
+A.fileNotes = null; A.fileNotesState = '';
+const NOTE_WORKER_SRC = `
+onmessage = e => {
+  const { x, sr, N } = e.data; const hop = Math.round(sr / 60); const half = N >> 1;
+  // Blackman window (what AnalyserNode uses) + radix-2 FFT
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.42 - 0.5 * Math.cos(2 * Math.PI * i / N) + 0.08 * Math.cos(4 * Math.PI * i / N);
+  const rev = new Uint32Array(N); const bits = Math.log2(N); for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float32Array(half), sin = new Float32Array(half); for (let i = 0; i < half; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); }
+  const re = new Float32Array(N), im = new Float32Array(N), db = new Float32Array(half);
+  const binOf = f => Math.max(1, Math.min(half - 1, Math.round(f / (sr / N)))); const b0 = binOf(62), b1 = binOf(2100);
+  const notes = [], active = new Map(); const frames = Math.floor(x.length / hop);
+  for (let fi = 0; fi < frames; fi++) {
+    const t = fi * hop / sr, c0 = fi * hop - half; let s2 = 0;
+    for (let i = 0; i < N; i++) { const v = x[c0 + i] || 0; s2 += v * v; re[rev[i]] = v * win[i]; im[rev[i]] = 0; }
+    const rmsDb = 10 * Math.log10(s2 / N + 1e-18); const found = new Map();
+    if (rmsDb > -52) {
+      for (let size = 2; size <= N; size <<= 1) { const h2 = size >> 1, step = N / size; for (let i = 0; i < N; i += size) for (let j = 0; j < h2; j++) { const k = j * step, a = i + j, b = a + h2; const tr = re[b] * cos[k] - im[b] * sin[k], ti = re[b] * sin[k] + im[b] * cos[k]; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+      let mx = -200; for (let i = b0 - 1; i <= b1 + 1; i++) { db[i] = 20 * Math.log10(Math.hypot(re[i], im[i]) / N + 1e-12); if (i >= b0 && i <= b1) mx = Math.max(mx, db[i]); }
+      const peaks = []; for (let i = b0 + 1; i < b1; i++) { const v = db[i]; if (v > db[i - 1] && v >= db[i + 1] && v > mx - 22) peaks.push([v, i]); }
+      peaks.sort((a, b) => b[0] - a[0]);
+      for (const [v, i] of peaks.slice(0, 6)) {
+        const a = db[i - 1], b = db[i], c = db[i + 1]; const p = 0.5 * (a - c) / (a - 2 * b + c || 1);
+        const m = Math.round(69 + 12 * Math.log2((i + p) * sr / N / 440)); if (m < 36 || m > 96) continue;
+        let harm = false; for (const k of found.keys()) { const d = m - k; if (d === 12 || d === 19 || d === 24) harm = true; }
+        if (!harm && !found.has(m)) found.set(m, (v - (mx - 22)) / 22); if (found.size >= 4) break;
+      }
+    }
+    for (const [m, vel] of found) { const n = active.get(m); if (!n) { const nn = { midi: m, t0: t, t1: t, vel }; active.set(m, nn); notes.push(nn); } else { n.t1 = t; n.vel = Math.max(n.vel, vel); } }
+    for (const [m, n] of [...active]) if (!found.has(m) && t - n.t1 > 0.06) active.delete(m);
+    if (fi % 600 === 0) postMessage({ progress: fi / frames });
+  }
+  const out = notes.filter(n => n.t1 - n.t0 > 0.05).map(n => ({ midi: n.midi, t0: n.t0, t1: n.t1 + 1 / 60, vel: Math.min(1, n.vel) }));
+  out.sort((a, b) => a.t0 - b.t0 || a.midi - b.midi); postMessage({ notes: out });
+};`;
+A.analyzeFileNotes = async (file) => {
+  const token = A.fileNotesToken = Math.random(); A.fileNotes = null; A.fileNotesState = '분석 준비';
+  try {
+    const buf = await A.ctx.decodeAudioData(await file.arrayBuffer());
+    const n = buf.length, x = new Float32Array(n); for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels; }
+    const w = new Worker(URL.createObjectURL(new Blob([NOTE_WORKER_SRC], { type: 'text/javascript' })));
+    await new Promise((res, rej) => {
+      w.onmessage = e => { if (token !== A.fileNotesToken) { w.terminate(); return res(); } if (e.data.progress !== undefined) A.fileNotesState = '음 분석 중 ' + Math.round(e.data.progress * 100) + '%'; if (e.data.notes) { A.fileNotes = e.data.notes; A.fileNotesMaxDur = e.data.notes.reduce((m, q) => Math.max(m, q.t1 - q.t0), 0); A.fileNotesState = '완료 · 음 ' + e.data.notes.length + '개'; w.terminate(); res(); } };
+      w.onerror = err => { w.terminate(); rej(err); };
+      w.postMessage({ x, sr: buf.sampleRate, N: A.fftSize }, [x.buffer]);
+    });
+  } catch (e) { if (token === A.fileNotesToken) A.fileNotesState = '분석 실패'; console.warn('file note analysis failed', e); }
 };
 
 function median(arr) { if (!arr.length) return 0; const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; }

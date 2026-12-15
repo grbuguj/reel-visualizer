@@ -60,6 +60,12 @@
   }
   window.parseMidiFile = parseMidi;
 
+  // MIDI if loaded, else the notes pre-analysed from the playing audio file (gives future notes too)
+  function rollNotes(p, st) {
+    const m = midiNotes(p, st); if (m) return m;
+    if (p.prFileNotes !== false && A.sourceKind === 'file' && A.fileNotes && A.fileNotes.length) { st.mBpm = 0; st.mMaxDur = A.fileNotesMaxDur || 4; return A.fileNotes; }
+    return null;
+  }
   // midiData prop → normalized sorted note list [{midi,t0,t1,vel}] (cached per section state by string identity)
   function midiNotes(p, st) {
     const src = p.midiData;
@@ -96,7 +102,7 @@
   SECTIONS.pianoRoll = {
     label: '피아노롤 (감지/MIDI 음 + 마디)', group: '데이터',
     defaults: {
-      title: '', subtitle: '', prMode: '기본', prFuture: '자동', lo: 36, hi: 84, window: 8, playhead: 0.27, keys: true,
+      title: '', subtitle: '', prMode: '기본', prFuture: '자동', prFileNotes: true, lo: 36, hi: 84, window: 8, playhead: 0.27, keys: true,
       color: PR_FILL, prStroke: '#5f8fb0', prActive: '#5a7aa0', prKeyHl: '#8ec4e0', numColor: '#3a8aa0', prPastFade: 0.75,
       prParticles: true, prGlow: true, prMarker: true, barOrigin: 0, prBpm: 0, midiData: '', midiOffset: 0,
     },
@@ -111,7 +117,7 @@
       const win = Math.max(0.5, oto && p.window === 8 ? 9 : (+p.window || 8));
       // Reference reels show future notes (from MIDI) to the right of a 27% playhead. Live audio has no future,
       // so in '자동' the playhead moves to the right (82%) unless MIDI notes are loaded.
-      let hasFuture = false; try { const mm = midiNotes(p, st); hasFuture = !!(mm && (mm.length || (mm.n && mm.n.length))); } catch (e) { }
+      let hasFuture = false; try { const mm = rollNotes(p, st); hasFuture = !!(mm && (mm.length || (mm.n && mm.n.length))); } catch (e) { }
       const fut = p.prFuture || '자동';
       const basePh = oto && p.playhead === 0.27 ? 0.31 : (p.playhead ?? 0.27);
       const ph = clamp(fut === '직접(재생선 위치)' || fut === '레퍼런스 27%' ? (fut === '레퍼런스 27%' ? 0.27 : basePh) : (hasFuture ? basePh : 0.82), 0, 1);
@@ -127,7 +133,7 @@
       for (let i = 0; i < n; i++) { const m = hi - i; g.fillStyle = BLACK[m % 12] ? (oto ? '#dde4e4' : '#dfe0ea') : (oto ? '#f2f4f4' : '#eceef5'); g.fillRect(rx, ry + i * nh, rw, nh); }
       for (let i = 0; i < n; i++) { const m = hi - i; if (m % 12 !== 0) continue; if (oto) { g.fillStyle = '#b4b9c0'; g.fillRect(rx, ry + i * nh, rw, 1); } else { g.fillStyle = '#c9cbd6'; g.fillRect(rx, ry + (i + 1) * nh - 0.5, rw, 0.5); } }
       // MIDI source
-      const mNotes = midiNotes(p, st); const off = +p.midiOffset || 0; const sNow = tNow + off;
+      const mNotes = rollNotes(p, st); const off = +p.midiOffset || 0; const sNow = tNow + off;
       // bar grid: fixed tempo (prBpm or MIDI tempo) → bar 1 at barOrigin; otherwise detected tempo/phase shifted by barOrigin
       const fixedBpm = +p.prBpm || (mNotes && st.mBpm) || 0;
       const bpm = fixedBpm || A.bpm || 120; const period = 60 / bpm;
@@ -140,6 +146,7 @@
         if (isBar && b >= 0) monoText(g, String(Math.floor(b / 4) + 1), xx + 3, top + 11, 7, oto ? '#55595f' : '#6a6c78', 700);
       }
       g.fillStyle = '#d0d2dc'; g.fillRect(rx, ry - 0.5, rw, 0.5);
+      if (S.showEdit && p.prFileNotes !== false && A.sourceKind === 'file' && A.fileNotesState && !A.fileNotesState.startsWith('완료') && !midiNotes(p, st)) monoText(g, '♪ ' + A.fileNotesState, rx + rw - 96, top + 11, 7, '#ff3b6b', 700);
       // colours
       const otoPal = oto && (!p.color || p.color === PR_FILL);
       const cFill = otoPal ? '#5484cc' : (p.color || PR_FILL), cAct = otoPal ? '#2460c0' : (p.prActive || '#5a7aa0'), cPast = otoPal ? '#a8c0e0' : cFill;
@@ -324,14 +331,14 @@
 
   // ================================================================ editor schema
   Object.assign(PROP_UI, {
-    prFuture: ['자동', '레퍼런스 27%', '직접(재생선 위치)'], prMode: ['기본', 'OTO'], prStroke: 'color', prActive: 'color', prKeyHl: 'color', numColor: 'color', prPastFade: [0.05, 1, 0.05],
+    prFuture: ['자동', '레퍼런스 27%', '직접(재생선 위치)'], prFileNotes: 'bool', prMode: ['기본', 'OTO'], prStroke: 'color', prActive: 'color', prKeyHl: 'color', numColor: 'color', prPastFade: [0.05, 1, 0.05],
     prParticles: 'bool', prGlow: 'bool', prMarker: 'bool', barOrigin: [-10, 10, 0.01], prBpm: [0, 240, 0.5], midiData: 'textarea', midiOffset: [-30, 30, 0.01],
     timeOffset: [-5, 5, 0.1],
     txtDir: ['가로', '세로쓰기', '회전 90°'], txtCard: 'bool', cardColor: 'color', txtNum: 'bool',
     videoSrc: 'text', vidFit: ['cover', 'contain'], vidPan: [0, 1, 0.05], vidPanSec: [4, 60, 1], vidOffset: [-10, 10, 0.1], vidSync: 'bool',
   });
   Object.assign(PROP_LABEL, {
-    prFuture: '재생선 위치 (자동=MIDI 없으면 오른쪽)', prMode: '롤 모드', prStroke: '노트 테두리 색', prActive: '울리는 노트 색', prKeyHl: '눌린 건반 색', numColor: '번호 색', prPastFade: '지난 노트 진하기',
+    prFuture: '재생선 위치 (자동=미래 음 없으면 오른쪽)', prFileNotes: '파일 음악은 미리 분석해서 미래 음 보이기', prMode: '롤 모드', prStroke: '노트 테두리 색', prActive: '울리는 노트 색', prKeyHl: '눌린 건반 색', numColor: '번호 색', prPastFade: '지난 노트 진하기',
     prParticles: '노트 파티클', prGlow: '재생선 글로우', prMarker: '재생선 ▼', barOrigin: '마디1 시작(초)', prBpm: '마디 BPM(0=자동/MIDI)', midiData: 'MIDI 음표 데이터(JSON)', midiOffset: 'MIDI 시간 보정(초)',
     timeOffset: '시간 보정(초)',
     txtDir: '쓰기 방향', txtCard: '배경 카드 채우기', cardColor: '카드 색', txtNum: '앞 번호 색 다르게',
