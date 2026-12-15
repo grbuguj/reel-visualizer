@@ -2,7 +2,10 @@
 const BW = 720, BH = 1280, OUT = 1.5; // base coords, output scale -> 1080x1920
 const $ = id => document.getElementById(id);
 const stage = $('stage'), g = stage.getContext('2d'), ui = $('ui'), u = ui.getContext('2d');
-const S = { sections: [], bg: '#e8e6eb', sel: null, arm: null, grid: true, showEdit: true, snap: 4, nextId: 1 };
+// global small-text scale: every font up to 14px drawn on the stage is enlarged by S.labelScale (reference labels are 6–8px)
+{ const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  Object.defineProperty(g, 'font', { get() { return desc.get.call(this); }, set(v) { const k = S.labelScale || 1; if (k !== 1) v = String(v).replace(/(\d+(?:\.\d+)?)px/, (m, n) => (+n <= 14 ? (+n * k).toFixed(2) : n) + 'px'); desc.set.call(this, v); }, configurable: true }); }
+const S = { sections: [], bg: '#e8e6eb', labelScale: 1.4, sel: null, arm: null, grid: true, showEdit: true, snap: 4, nextId: 1 };
 const state = new Map(); // runtime state per section id
 
 function mkSection(type, x, y, w, h, props = {}) { return { id: S.nextId++, type, x, y, w, h, props: { ...JSON.parse(JSON.stringify(SECTIONS[type].defaults)), ...props } }; }
@@ -215,10 +218,10 @@ const undoStack = []; let lastSnap = null;
 const snap0 = () => ({ bg: S.bg, sections: S.sections.map(s => ({ ...s, props: { ...s.props, ...(Array.isArray(s.props.srcs) ? { srcs: [...s.props.srcs] } : {}) } })) });
 const snapKey = sn => JSON.stringify(sn.sections.map(s => [s.id, s.type, s.x, s.y, s.w, s.h, Object.entries(s.props).map(([k, v]) => Array.isArray(v) ? v.length + ':' + v.map(x => String(x).length).join(',') : typeof v === 'string' && v.length > 200 ? v.length : v)]));
 function pushUndo() { const sn = snap0(), k = snapKey(sn); if (lastSnap && lastSnap.k === k) return; if (lastSnap) { undoStack.push(lastSnap.sn); if (undoStack.length > 40) undoStack.shift(); } lastSnap = { sn, k }; }
-function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
-function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
-function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
-$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
+function undo() { const sn = undoStack.pop(); if (!sn) { toast('되돌릴 게 없어요'); return; } S.bg = sn.bg; S.sections = sn.sections; lastSnap = { sn: snap0(), k: snapKey(snap0()) }; state.clear(); setSel([]); renderProps(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections })); } catch (e) { } }, 300); toast('되돌렸어요'); }
+function save() { pushUndo(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('reelviz.layout', JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections })); } catch (e) { toast('자동 저장 용량 초과 — 「레이아웃 저장」으로 파일로 저장하세요', true); } }, 300); }
+function restore() { try { const d = JSON.parse(localStorage.getItem('reelviz.layout')); if (d && d.sections) { S.bg = d.bg; if (d.labelScale) S.labelScale = d.labelScale; S.sections = d.sections.filter(s => SECTIONS[s.type]).map(s => ({ ...s, props: { ...SECTIONS[s.type].defaults, ...s.props } })); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; return true; } } catch (e) { } return false; }
+$('btnSave').onclick = () => { const blob = new Blob([JSON.stringify({ bg: S.bg, labelScale: S.labelScale, sections: S.sections }, null, 1)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'layout.json'; a.click(); };
 $('btnLoad').onclick = () => $('jsonIn').click();
 $('jsonIn').onchange = async () => { const f = $('jsonIn').files[0]; if (!f) return; const d = JSON.parse(await f.text()); S.bg = d.bg || S.bg; S.sections = d.sections.filter(s => SECTIONS[s.type]); S.nextId = Math.max(0, ...S.sections.map(s => s.id)) + 1; state.clear(); S.sel = null; $('bgColor').value = S.bg; renderProps(); save(); $('jsonIn').value = ''; };
 
@@ -258,7 +261,12 @@ $('btnRec').onclick = () => {
 // ---------- misc UI ----------
 function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.style.color = err ? '#ff9a9a' : ''; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
 $('btnGrid').onclick = () => { S.grid = !S.grid; $('btnGrid').classList.toggle('on', S.grid); };
-$('btnEdit').onclick = () => { S.showEdit = !S.showEdit; $('btnEdit').classList.toggle('on', S.showEdit); };
+function setEdit(on) { S.showEdit = on; $('btnEdit').classList.toggle('on', on); $('btnView').classList.toggle('on', !on); $('btnView').textContent = on ? '👁 미리보기' : '✎ 편집 화면'; }
+$('btnEdit').onclick = () => setEdit(!S.showEdit);
+$('btnView').onclick = () => setEdit(!S.showEdit);
+window.addEventListener('keydown', e => { if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return; if (e.key === 'h' || e.key === 'H' || e.key === 'ㅗ') setEdit(!S.showEdit); });
+$('labelScale').value = S.labelScale; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×';
+$('labelScale').oninput = () => { S.labelScale = +$('labelScale').value; $('labelScaleV').textContent = S.labelScale.toFixed(1) + '×'; save(); };
 $('bgColor').oninput = () => { S.bg = $('bgColor').value; save(); };
 const ps = $('presetSel'); { const grp = { '기본': [], '노래': [], '레퍼런스 릴스': [] }; Object.keys(PRESETS).forEach(n => (n.startsWith('노래') ? grp['노래'] : n.startsWith('릴스') ? grp['레퍼런스 릴스'] : grp['기본']).push(n)); for (const [g, list] of Object.entries(grp)) { if (!list.length) continue; const og = document.createElement('optgroup'); og.label = g; list.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n.replace(/^(노래|릴스) · /, ''); og.appendChild(o); }); ps.appendChild(og); } }
 $('btnPreset').onclick = () => { if (S.sections.length && !confirm('지금 배치를 지우고 프리셋을 불러올까요?')) return; loadPreset(ps.value); };

@@ -10,7 +10,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif; }
   #app { display:grid; grid-template-columns: 1fr 360px; height:100vh; }
   #stageWrap { position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; background:radial-gradient(circle at 50% 40%, #1b1c22, #0d0e11); }
-  #stage, #ui { position:absolute; } #stage { box-shadow: 0 16px 50px rgba(0,0,0,.6); } #ui { cursor: crosshair; }
+  #stage, #ui { position:absolute; } #btnView { position:absolute; top:14px; left:14px; z-index:3; padding:8px 14px; font-weight:600; background:rgba(30,31,38,.9); backdrop-filter:blur(4px); } #btnView.on { background:var(--acc2); } #stage { box-shadow: 0 16px 50px rgba(0,0,0,.6); } #ui { cursor: crosshair; }
   #side { background:var(--panel); border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
   /* now-playing bar */
   #np { padding:12px 14px 10px; border-bottom:1px solid var(--line); }
@@ -81,6 +81,7 @@
   <div id="stageWrap">
     <canvas id="stage" width="1080" height="1920"></canvas>
     <canvas id="ui"></canvas>
+    <button id="btnView" title="칸 테두리·이름표·격자 숨기고 결과 화면만 보기 (단축키 H)">👁 미리보기</button>
   </div>
   <div id="side">
     <div id="np">
@@ -112,6 +113,8 @@
         <button id="btnEdit" class="on">칸 테두리</button>
       </div>
       <div class="colors" style="grid-template-columns:1fr"><label><input type="color" id="bgColor"> 배경색</label></div>
+      <div class="prop" style="margin-top:12px"><label>작은 글씨 크기 (라벨·수치) <b id="labelScaleV">1.4×</b></label><input type="range" id="labelScale" min="1" max="2.5" step="0.1"></div>
+      <div class="hint">레퍼런스 원본은 1.0× (6~8px)예요. 영상에서 잘 보이게 키울 수 있어요. 칸 밖으로 넘치면 줄이세요.</div>
       <h3>사용법</h3>
       <div class="card hint">① <b>섹션 추가</b> 탭에서 섹션을 고르고 ② 화면에 <b>드래그해서 칸을 그리면</b> 끝. 칸을 클릭하면 <b>선택한 칸</b> 탭에서 내용·색·효과를 바꿔요. 이미지 파일은 칸 위로 끌어다 놓으면 들어가요.</div>
       <details><summary>단축키</summary>
@@ -125,6 +128,7 @@
           <span><kbd>Ctrl+Z</kbd></span><span>되돌리기</span>
           <span><kbd>←↑→↓</kbd></span><span>1px 이동 (<kbd>Shift</kbd> 10px)</span>
           <span><kbd>Esc</kbd></span><span>선택 해제</span>
+          <span><kbd>H</kbd></span><span>편집 표시 켜기/끄기 (미리보기)</span>
         </div>
       </details>
     </div>

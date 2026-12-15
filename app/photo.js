@@ -146,7 +146,7 @@ SECTIONS.photo = {
     if (A.t < st.flashUntil) {
       g.fillStyle = p.flashColor; g.fillRect(x, y, w, h);
       if (img) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; g.drawImage(img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-      if (p.bigWord) { g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3'); }
+      if (p.bigWord && !(scene && scene.kind === 'card')) { g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3'); }
     }
     // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
     const lines = (p.lyrics || '').split('\n').map(l => l.trim()).filter(Boolean);
