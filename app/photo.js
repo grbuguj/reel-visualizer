@@ -229,19 +229,26 @@ function phScene(s, st, scene, w, h) {
     const im = getImg(scene.src); if (!im) return null;
     drawCover(cg, im, 0, 0, w, h, 1 + (scene.zoom || 0), scene.ox || 0, scene.oy || 0);
     cg.setTransform(1, 0, 0, 1, 0, 0); phTreat(cg, c.width, c.height, scene.mode, s.props.duoColor, s.props.treatMix ?? 1);
+  } else if (scene.bgSrc) {
+    const im = getImg(scene.bgSrc); if (!im) return null;
+    drawCover(cg, im, 0, 0, w, h, 1.04, 0, 0); drawCard(cg, w, h, scene, s.props, true);
   } else drawCard(cg, w, h, scene, s.props);
   st.cache.set(scene.key, c); if (st.cache.size > 40) st.cache.delete(st.cache.keys().next().value);
   return c;
 }
-function drawCard(cg, w, h, sc, p) {
+function drawCard(cg, w, h, sc, p, onImg = false) {
   const [big, small] = sc.text.split('|').map(t => (t || '').trim());
   const style = sc.style;
   const bg = style === 'dark' ? (p.flashColor || '#244854') : style === 'black' ? '#0d0d10' : style === 'blue' ? '#2f3fa8' : '#f3f3f1';
   const fg = style === 'light' ? '#111114' : '#f2f4f4';
-  cg.fillStyle = bg; cg.fillRect(0, 0, w, h);
+  if (onImg) { // tint the picture so the text reads, keep the photo visible
+    const gr = cg.createLinearGradient(0, 0, 0, h); const a = style === 'light' ? 0.42 : 0.5;
+    cg.globalAlpha = a; cg.fillStyle = style === 'wall' ? '#0d0d10' : bg; cg.fillRect(0, 0, w, h); cg.globalAlpha = 1;
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, style === 'light' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.35)'); cg.fillStyle = gr; cg.fillRect(0, 0, w, h);
+  } else { cg.fillStyle = bg; cg.fillRect(0, 0, w, h); }
   const cjk = /[぀-ヿ㐀-鿿가-힯]/.test(big) && big.length <= 8;
   if (style === 'wall') { // repeated text wallpaper
-    cg.fillStyle = '#0d0d10'; cg.fillRect(0, 0, w, h); cg.fillStyle = '#e8e8e8'; cg.font = `500 ${Math.max(9, w / 22)}px "Courier New",monospace`;
+    if (!onImg) { cg.fillStyle = '#0d0d10'; cg.fillRect(0, 0, w, h); } cg.fillStyle = '#e8e8e8'; cg.font = `500 ${Math.max(9, w / 22)}px "Courier New",monospace`;
     const lh = Math.max(11, w / 18); for (let y = lh, k = 0; y < h + lh; y += lh, k++) cg.fillText((big + '  ').repeat(8), -((k * 37) % 80), y);
     return;
   }
@@ -265,7 +272,7 @@ SECTIONS.photo = {
     modes: '원본 위주', treatMix: 0.7, duoColor: '#90a8fc',
     fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: true, fxRgb: true, fxScan: true, fxInk: true, glitch: 0.6,
     mixAmt: 0.6, fxShatter: true, fxMosaic: true, fxTear: true, fxDouble: true, fxMelt: true, fxMask: true, fxMirror: true, fxMosh: true, fxCrop: true, fxDroste: true,
-    cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4,
+    cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4, cardOnImage: true, flashOnImage: true,
     flash: true, flashColor: '#244854', bigWord: 'NOT-だ',
     lyrics: '', lyricSize: 26, lyricColor: '#ffffff', typing: true, strike: true,
     zoomPulse: 0.02, brackets: false,
@@ -277,7 +284,7 @@ SECTIONS.photo = {
     const srcs = (p.srcs && p.srcs.length ? p.srcs : (p.src ? [p.src] : []));
     const cards = (p.cards || '').split('\n').map(t => t.trim()).filter(Boolean);
     // ---- build playlist: images in order, a card after every `cardEvery` images ----
-    const sig = srcs.length + '|' + cards.join('§') + '|' + p.cardEvery + '|' + p.modes + '|' + p.order + '|' + p.treatMix;
+    const sig = srcs.length + '|' + cards.join('§') + '|' + p.cardEvery + '|' + p.modes + '|' + p.order + '|' + p.treatMix + '|' + p.cardOnImage;
     if (st.sig !== sig) {
       st.sig = sig; st.cache = new Map(); st.list = []; let ci = 0;
       srcs.forEach((src, i) => {
@@ -285,7 +292,7 @@ SECTIONS.photo = {
         const set = PH_SETS[p.modes]; const pickFrom = a => a[Math.floor(rnd(a.length))];
         const mode = p.modes === '원본 위주' ? (i === 0 || rnd() < 0.6 ? 'color' : pickFrom(PH_SOFT)) : set ? (i === 0 && p.modes === '랜덤' ? 'color' : pickFrom(set)) : (inv[p.modes] || legacy[p.modes] || 'color');
         st.list.push({ kind: 'img', src, mode, key: 'i' + i + mode, zoom: rnd(0, 0.08), ox: rnd(-10, 10), oy: rnd(-10, 10) });
-        if (cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci }); }
+        if (cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci, bgSrc: p.cardOnImage ? srcs[(i + 1) % srcs.length] : null }); }
       });
       if (!srcs.length && cards.length) cards.forEach((t, i) => st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style: /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][i % 4], key: 'c' + i }));
       st.idx = 0; st.lastSwap = -9; st.trans = null;
@@ -347,8 +354,9 @@ SECTIONS.photo = {
     st.flashUntil = st.flashUntil || 0;
     if (p.flash && A.bigHit && (!st.didFlash || rnd() < 0.3)) { st.flashUntil = A.t + 0.7; st.didFlash = true; }
     if (A.t < st.flashUntil) {
-      g.fillStyle = p.flashColor; g.fillRect(x, y, w, h);
-      if (img) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      if (p.flashOnImage && img) { g.globalAlpha = 0.5; g.fillStyle = p.flashColor; g.fillRect(x, y, w, h); g.globalAlpha = 1; }
+      else g.fillStyle = p.flashColor, g.fillRect(x, y, w, h);
+      if (img && !p.flashOnImage) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       if (p.bigWord && !(scene && scene.kind === 'card')) { g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3'); }
     }
     // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
@@ -370,12 +378,12 @@ Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
   modes: ['원본 위주', '감성 필름 세트', '그래픽 세트', '랜덤 (전부)', '랜덤', ...Object.values(PH_LOOKS)], treatMix: [0, 1, 0.05], duoColor: 'color',
   mixAmt: [0, 1, 0.05], fxShatter: 'bool', fxMosaic: 'bool', fxTear: 'bool', fxDouble: 'bool', fxMelt: 'bool', fxMask: 'bool', fxMirror: 'bool', fxMosh: 'bool', fxCrop: 'bool', fxDroste: 'bool', fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
-  cards: 'textarea', cardEvery: [0, 20, 1], typing: 'bool', strike: 'bool',
+  cards: 'textarea', cardEvery: [0, 20, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
 });
 Object.assign(PROP_LABEL, {
   srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 색 처리', treatMix: '색 처리 세기 (0=원본)', duoColor: '듀오톤 색',
   mixAmt: '섞기·부수기 세기', fxShatter: '유리처럼 부서지며 전환', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
   fxMelt: '세로로 녹아내리기', fxMask: '도형 창으로 다른 사진', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
   fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
-  cards: '타이틀 카드', cardEvery: '카드 간격(장)', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
+  cards: '타이틀 카드', cardEvery: '카드 간격(장)', cardOnImage: '카드를 사진 위에', flashOnImage: '플래시를 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
 });
