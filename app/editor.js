@@ -63,7 +63,7 @@ function textAnchors(s) {
   if (!s || s.type !== 'photo') return [];
   const p = s.props, first = v => String(v || '').split('\n').map(l => l.trim()).find(Boolean) || '';
   return [
-    { label: '가사', xk: 'lyricX', yk: 'lyricY', x: p.lyricX ?? 0.03, y: p.lyricY ?? 0.58, sample: first(p.lyrics).split('/')[0] || '(가사 없음)' },
+    ...((p.lyricPlace || '랜덤 위치') === '랜덤 위치' ? [] : [{ label: '가사', xk: 'lyricX', yk: 'lyricY', x: p.lyricX ?? 0.03, y: p.lyricY ?? 0.58, sample: first(p.lyrics).split('/')[0] || '(가사 없음)' }]),
     { label: '큰 글자', xk: 'bigX', yk: 'bigY', x: p.bigX ?? 0.7, y: p.bigY ?? 0.1, sample: p.bigWord || '(큰 글자 없음)' },
     { label: '카드', xk: 'cardX', yk: 'cardY', x: p.cardX ?? 0.5, y: p.cardY ?? 0.5, sample: first(p.cards).split('|')[0] || '(카드 없음)' },
   ].map(a => ({ ...a, px: s.x + s.w * a.x, py: s.y + s.h * a.y }));
@@ -253,7 +253,7 @@ function renderProps() {
   const pick = (accept, fn) => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = accept; fi.onchange = () => fi.files[0] && fn(fi.files[0]); fi.click(); };
   if (s.type === 'pianoRoll' && typeof window.importMidiToSection === 'function') { const b = document.createElement('button'); b.textContent = '🎹 MIDI 파일 불러오기 (미래 음표 미리 보기)'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('.mid,.midi,audio/midi', async f => { try { window.importMidiToSection(s, await f.arrayBuffer()); state.delete(s.id); renderProps(); save(); toast('MIDI를 불러왔어요'); } catch (err) { toast('MIDI를 못 읽었어요: ' + err.message, true); } }); box.appendChild(b); }
   // lyrics tidy: drop blank / decoration lines and repeated lines, pair lines as "a / b" so each stays on screen longer
-  if (s.type === 'photo') { const hn = document.createElement('div'); hn.className = 'hint'; hn.style.marginTop = '10px'; hn.textContent = '💡 화면의 노란 점(가사 · 큰 글자 · 카드)을 끌면 글자 위치가 바뀌어요.'; box.prepend(hn); }
+  if (s.type === 'photo') { const hn = document.createElement('div'); hn.className = 'hint'; hn.style.marginTop = '10px'; hn.textContent = '💡 화면의 노란 점(큰 글자 · 카드, 가사는 고정 위치일 때)을 끌면 글자 위치가 바뀌어요.'; box.prepend(hn); }
   if (s.type === 'photo' && 'lyrics' in s.props) {
     const b = document.createElement('button'); b.textContent = '✂ 가사 정리 (두 줄씩 묶기 · 반복 줄 빼기)'; b.style.width = '100%'; b.style.marginTop = '10px';
     b.onclick = () => {

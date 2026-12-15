@@ -276,7 +276,7 @@ SECTIONS.photo = {
     mixAmt: 0.6, fxShatter: true, fxMosaic: true, fxTear: true, fxDouble: true, fxMelt: true, fxMask: true, fxMirror: true, fxMosh: true, fxCrop: true, fxDroste: true,
     cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4, cardMax: 2, cardGap: 12, flashMax: 2, flashGap: 12, cardOnImage: true, flashOnImage: true,
     flash: true, flashColor: '#244854', bigWord: 'NOT-だ', bigWordMode: '시작할 때 (제목)', bigWordSec: 2, bigWordDir: '세로', bigX: 0.7, bigY: 0.1, bigScale: 1, bigColor: '#eef3f3',
-    lyrics: '', lyricSize: 26, lyricColor: '#ffffff', lyricX: 0.03, lyricY: 0.58, cardX: 0.5, cardY: 0.5, typing: true, strike: true,
+    lyrics: '', lyricSize: 26, lyricColor: '#ffffff', lyricPlace: '랜덤 위치', lyricTiming: '마디마다', lyricMax: 3, lyricX: 0.03, lyricY: 0.58, cardX: 0.5, cardY: 0.5, typing: true, strike: true,
     zoomPulse: 0.02, brackets: false,
   },
   draw(g, s, st) {
@@ -407,15 +407,49 @@ SECTIONS.photo = {
       }
     }
 
-    // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
+    // ---- lyrics ----
+    const randomPlace = (p.lyricPlace || '랜덤 위치') === '랜덤 위치';
     const lines = (p.lyrics || '').split('\n').map(l => l.trim()).filter(Boolean);
-    if (lines.length) {
+    if (lines.length && !randomPlace) {
       if (st.lyLast !== st.lastSwap) { st.lyLast = st.lastSwap; st.lyI = (st.lyI === undefined ? 0 : st.lyI + 1) % lines.length; st.lyStart = A.t; st.lyStrike = p.strike && rnd() < 0.3; }
       const raw = lines[st.lyI || 0]; const shown = p.typing ? raw.slice(0, Math.floor((A.t - (st.lyStart || 0)) * 28) + 1) : raw;
       g.font = `800 ${p.lyricSize}px ${T.sans}`; g.fillStyle = p.lyricColor; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 5;
       const parts = shown.split('/').map(t => t.trim()); const ly0 = y + h * (p.lyricY ?? 0.58); const lx = x + w * (p.lyricX ?? 0.03);
       parts.forEach((t, i) => { const yy = ly0 + i * p.lyricSize * 1.1; g.fillText(t, lx, yy); if (st.lyStrike && i === parts.length - 1 && t.length > 2 && shown.length === raw.length) { const words = t.split(' '); const last = words[words.length - 1]; const pre = g.measureText(words.slice(0, -1).join(' ') + (words.length > 1 ? ' ' : '')).width; const lw = g.measureText(last).width; g.fillRect(lx + pre, yy - p.lyricSize * 0.33, lw, 2); monoText(g, '(maybe)', x + 16 + pre + lw, yy - p.lyricSize * 0.7, p.lyricSize * 0.32, p.lyricColor); } });
       g.shadowBlur = 0;
+    }
+    // random place: each line appears somewhere new, drifts a little, fades out (lines overlap briefly)
+    if (lines.length && randomPlace) {
+      const beat = 60 / Math.max(60, A.bpm || 120);
+      const per = { '사진 넘길 때': null, '마디마다': beat * 4, '2마디마다': beat * 8, '2초': 2, '3초': 3 }[p.lyricTiming || '마디마다'];
+      const due = per === null ? st.lyLast !== st.lastSwap : A.t - (st.lyT ?? -1e9) >= per;
+      st.lyItems = st.lyItems || [];
+      if (A.t < (st.lyT ?? 0) - 1) { st.lyItems = []; st.lyT = undefined; st.lyI = undefined; }
+      if (A.running && due) {
+        st.lyLast = st.lastSwap; st.lyT = A.t; st.lyI = st.lyI === undefined ? 0 : (st.lyI + 1) % lines.length;
+        const nMax = Math.max(1, Math.min(5, Math.round(p.lyricMax ?? 3))); const life = (per || 1.6) * nMax + 0.4;
+        // pick the spot farthest from lines still on screen (each line gets its own place)
+        const alive = st.lyItems.filter(it => A.t - it.start < it.life - 0.7); let px = 0.5, py = 0.5, best = -1;
+        for (let t = 0; t < 24; t++) { const cx = rnd(0.08, 0.92), cy = rnd(0.12, 0.88); const d = alive.length ? Math.min(...alive.map(it => Math.abs(cy - it.y) * 3 + Math.abs(cx - it.x) * 0.4)) : 1; if (d > best) { best = d; px = cx; py = cy; } }
+        st.lyItems.push({ text: lines[st.lyI], x: px, y: py, align: px < 0.38 ? 'left' : px > 0.62 ? 'right' : 'center', k: rnd(0.85, 1.25), start: A.t, life, dx: rnd(-6, 6), dy: rnd(-10, -3) });
+        while (st.lyItems.length > nMax + 1) st.lyItems.shift(); // +1: the oldest is still fading out
+      }
+      st.lyItems = st.lyItems.filter(it => A.t - it.start < it.life);
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      for (const it of st.lyItems) {
+        const u = (A.t - it.start) / it.life, fin = Math.min(1, (A.t - it.start) / 0.45), fout = Math.min(1, (it.life - (A.t - it.start)) / 0.7);
+        const a = Math.max(0, Math.min(fin * fin * (3 - 2 * fin), fout)); if (a <= 0) continue;
+        const sz = p.lyricSize * it.k; g.font = `800 ${sz}px ${T.sans}`;
+        const shown = p.typing ? it.text.slice(0, Math.floor((A.t - it.start) * 22) + 1) : it.text;
+        const parts = shown.split('/').map(t => t.trim()).filter(Boolean);
+        const lh = sz * 1.15, maxW = Math.max(...[...it.text.split('/')].map(t => g.measureText(t.trim()).width), 1);
+        let ax = x + w * it.x, ay = y + h * it.y + it.dy * u * 3 - (parts.length - 1) * lh / 2;
+        const half = maxW / 2; ax = it.align === 'left' ? Math.min(ax, x + w - 10 - maxW) : it.align === 'right' ? Math.max(ax, x + 10 + maxW) : Math.min(Math.max(ax, x + 10 + half), x + w - 10 - half);
+        ax += it.dx * u;
+        g.globalAlpha = a; g.fillStyle = p.lyricColor; g.textAlign = it.align; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8;
+        parts.forEach((t, i) => g.fillText(t, ax, ay + i * lh + (1 - fin) * 6));
+      }
+      g.restore(); g.textAlign = 'left'; g.globalAlpha = 1; g.shadowBlur = 0;
     }
     // ---- scanlines (2 px period) ----
     if (p.fxScan && img) { g.fillStyle = 'rgba(0,0,0,.08)'; for (let yy = 0; yy < h; yy += 2) g.fillRect(x, y + yy, w, 1); }
@@ -426,12 +460,12 @@ Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
   modes: ['원본 위주', '감성 필름 세트', '그래픽 세트', '랜덤 (전부)', '랜덤', ...Object.values(PH_LOOKS)], treatMix: [0, 1, 0.05], duoColor: 'color',
   mixAmt: [0, 1, 0.05], fxShatter: 'bool', fxMosaic: 'bool', fxTear: 'bool', fxDouble: 'bool', fxMelt: 'bool', fxMask: 'bool', fxMirror: 'bool', fxMosh: 'bool', fxCrop: 'bool', fxDroste: 'bool', fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
-  cards: 'textarea', bigWordMode: ['시작할 때 (제목)', '큰 타격 때'], bigWordSec: [0.5, 8, 0.1], bigWordDir: ['세로', '가로'], bigX: [0, 1, 0.01], bigY: [0, 1, 0.01], bigScale: [0.3, 2, 0.05], bigColor: 'color', lyricX: [0, 1, 0.01], lyricY: [0, 1, 0.01], cardX: [0, 1, 0.01], cardY: [0, 1, 0.01], cardEvery: [0, 20, 1], cardMax: [0, 20, 1], cardGap: [0, 60, 1], flashMax: [0, 20, 1], flashGap: [0, 60, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
+  cards: 'textarea', bigWordMode: ['시작할 때 (제목)', '큰 타격 때'], bigWordSec: [0.5, 8, 0.1], bigWordDir: ['세로', '가로'], bigX: [0, 1, 0.01], bigY: [0, 1, 0.01], bigScale: [0.3, 2, 0.05], bigColor: 'color', lyricPlace: ['랜덤 위치', '고정 위치'], lyricMax: [1, 5, 1], lyricTiming: ['마디마다', '2마디마다', '2초', '3초', '사진 넘길 때'], lyricX: [0, 1, 0.01], lyricY: [0, 1, 0.01], cardX: [0, 1, 0.01], cardY: [0, 1, 0.01], cardEvery: [0, 20, 1], cardMax: [0, 20, 1], cardGap: [0, 60, 1], flashMax: [0, 20, 1], flashGap: [0, 60, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
 });
 Object.assign(PROP_LABEL, {
   srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 색 처리', treatMix: '색 처리 세기 (0=원본)', duoColor: '듀오톤 색',
   mixAmt: '섞기·부수기 세기', fxShatter: '유리처럼 부서지며 전환', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
   fxMelt: '세로로 녹아내리기', fxMask: '도형 창으로 다른 사진', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
   fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
-  cards: '타이틀 카드', bigWordMode: '큰 글자 나오는 때', bigWordSec: '시작 큰 글자 보이는 시간(초)', bigWordDir: '큰 글자 방향', bigX: '큰 글자 가로 위치', bigY: '큰 글자 세로 위치', bigScale: '큰 글자 크기', bigColor: '큰 글자 색', lyricX: '가사 가로 위치', lyricY: '가사 세로 위치', cardX: '카드 가로 위치', cardY: '카드 세로 위치', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
+  cards: '타이틀 카드', bigWordMode: '큰 글자 나오는 때', bigWordSec: '시작 큰 글자 보이는 시간(초)', bigWordDir: '큰 글자 방향', bigX: '큰 글자 가로 위치', bigY: '큰 글자 세로 위치', bigScale: '큰 글자 크기', bigColor: '큰 글자 색', lyricPlace: '가사 위치 방식', lyricMax: '동시에 보이는 가사 줄 (최대 5)', lyricTiming: '가사 바뀌는 때', lyricX: '가사 가로 위치 (고정일 때)', lyricY: '가사 세로 위치 (고정일 때)', cardX: '카드 가로 위치', cardY: '카드 세로 위치', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사(한 줄씩)',
 });
