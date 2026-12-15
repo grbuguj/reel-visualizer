@@ -9,20 +9,103 @@
 //  - inversion flash on the first big hit (21 frames, #244854) with big vertical glyphs
 //  - lyric typography with typing reveal, optional struck-through word and superscript "(maybe)"
 //  - ink-spread: black 8 px block mask eating the photo (≈70 frames), ending on a silhouette
-const PH_MODES = ['color', 'mono', 'duo', 'invert'];
-function phTreat(cg, w, h, mode, duoColor, mix = 1) {
-  if (mode === 'color' || mix <= 0) return;
-  const id = cg.getImageData(0, 0, w, h), d = id.data; const orig = mix < 1 ? new Uint8ClampedArray(d) : null;
-  const dc = hexRgb(duoColor || '#90a8fc');
-  for (let i = 0; i < d.length; i += 4) {
-    const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
-    if (mode === 'mono') { const v = l > 118 ? 235 : 28; d[i] = d[i + 1] = d[i + 2] = v; }
-    else if (mode === 'duo') { const k = l / 255; d[i] = 60 + (dc[0] - 60) * k + (255 - dc[0]) * k * k * 0.5; d[i + 1] = 60 + (dc[1] - 60) * k + (255 - dc[1]) * k * k * 0.5; d[i + 2] = 72 + (dc[2] - 72) * k + (255 - dc[2]) * k * k * 0.5; }
-    else if (mode === 'invert') { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; }
-  }
-  if (orig) for (let i = 0; i < d.length; i += 4) { d[i] = orig[i] + (d[i] - orig[i]) * mix; d[i + 1] = orig[i + 1] + (d[i + 1] - orig[i + 1]) * mix; d[i + 2] = orig[i + 2] + (d[i + 2] - orig[i + 2]) * mix; }
-  cg.putImageData(id, 0, 0);
+// ---- photo looks: key -> Korean label. 'soft' looks keep the photo alive; 'graphic' looks are bold reference-style ----
+const PH_LOOKS = {
+  color: '원본', film: '필름 (따뜻한 포트라)', fade: '바랜 필름', polaroid: '폴라로이드', bluehour: '블루아워', tealorange: '시네마 틸·오렌지',
+  dreamy: '몽환 글로우', highkey: '하이키 (화사)', lowkey: '로우키 (어둡게)', trix: '흑백 필름 (그레인)', sepia: '세피아', cyanotype: '시아노타입',
+  infrared: '적외선 (핑크)', crossproc: '크로스 프로세스', duo: '듀오톤', riso: '리소 2색 인쇄', halftone: '망점 인쇄', dither: '도트 디더', mono: '흑백 1-bit',
+  thermal: '열화상', posterize: '포스터', invert: '반전',
+};
+const PH_SOFT = ['film', 'fade', 'polaroid', 'bluehour', 'tealorange', 'dreamy', 'highkey', 'lowkey', 'trix', 'sepia', 'cyanotype'];
+const PH_GRAPHIC = ['duo', 'riso', 'halftone', 'dither', 'mono', 'infrared', 'crossproc', 'thermal', 'posterize', 'invert'];
+const PH_MODES = Object.keys(PH_LOOKS);
+const PH_SETS = { '원본 위주': null, '감성 필름 세트': PH_SOFT, '그래픽 세트': PH_GRAPHIC, '랜덤 (전부)': PH_MODES.slice(1), '랜덤': ['mono', 'duo', 'invert'] };
+const phC = v => v < 0 ? 0 : v > 255 ? 255 : v;
+const phLum = (r, g, b) => r * 0.299 + g * 0.587 + b * 0.114;
+const PH_LUT = new Map();
+function phCurve(v, lift, gain, gamma) { // lifted blacks / soft whites, via cached 256-entry lookup
+  const key = lift * 1e6 + gain * 1e3 + gamma; let L = PH_LUT.get(key);
+  if (!L) { L = new Float32Array(256); for (let i = 0; i < 256; i++) L[i] = phC(lift + (gain - lift) * Math.pow(i / 255, gamma)); PH_LUT.set(key, L); }
+  return L[v <= 0 ? 0 : v >= 255 ? 255 : v | 0];
 }
+function phGradMap(stops) { const lut = new Uint8ClampedArray(256 * 3); for (let i = 0; i < 256; i++) { const t = i / 255; let a = stops[0], b = stops[stops.length - 1]; for (let k = 0; k < stops.length - 1; k++) if (t >= stops[k][0] && t <= stops[k + 1][0]) { a = stops[k]; b = stops[k + 1]; break; } const u = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]); const ca = hexRgb(a[1]), cb = hexRgb(b[1]); for (let c = 0; c < 3; c++) lut[i * 3 + c] = ca[c] + (cb[c] - ca[c]) * u; } return lut; }
+const PH_GM = {};
+function phGM(name, stops) { return PH_GM[name] || (PH_GM[name] = phGradMap(stops)); }
+function phGrain(d, amt, mono = true) { for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * amt; if (mono) { d[i] = phC(d[i] + n); d[i + 1] = phC(d[i + 1] + n); d[i + 2] = phC(d[i + 2] + n); } else { d[i] = phC(d[i] + n); d[i + 1] = phC(d[i + 1] + (Math.random() - 0.5) * amt); d[i + 2] = phC(d[i + 2] + (Math.random() - 0.5) * amt); } } }
+function phVignette(cg, w, h, a, col = '0,0,0') { const gr = cg.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.6); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(1, `rgba(${col},${a})`); cg.fillStyle = gr; cg.fillRect(0, 0, w, h); }
+function phGlow(cg, w, h, blur, alpha, op = 'screen') { const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(cg.canvas, 0, 0); cg.save(); cg.filter = `blur(${blur}px)`; cg.globalCompositeOperation = op; cg.globalAlpha = alpha; cg.drawImage(t, 0, 0); cg.restore(); }
+function phTreat(cg, w, h, mode, duoColor, mix = 1) {
+  if (mode === 'color' || !mode || mix <= 0) return;
+  const S = Math.max(1, Math.min(w, h) / 360); // pixel-size scale for dots/grain
+  // canvas-level looks (need drawing, not just pixel maps)
+  if (mode === 'halftone' || mode === 'dither') {
+    const src = cg.getImageData(0, 0, w, h).data; const orig = mix < 1 ? new Uint8ClampedArray(src) : null;
+    if (mode === 'halftone') {
+      const cell = Math.round(5 * S); cg.fillStyle = '#f1ede4'; cg.fillRect(0, 0, w, h); cg.fillStyle = '#1b2440';
+      for (let yy = 0; yy < h + cell; yy += cell) for (let xx = (Math.floor(yy / cell) % 2) * cell / 2; xx < w + cell; xx += cell) {
+        const px = Math.min(w - 1, xx | 0), py = Math.min(h - 1, yy | 0), o = (py * w + px) * 4; const dk = 1 - phLum(src[o], src[o + 1], src[o + 2]) / 255; const r = cell * 0.62 * Math.sqrt(dk);
+        if (r > 0.3) { cg.beginPath(); cg.arc(xx, yy, r, 0, 6.283); cg.fill(); }
+      }
+    } else {
+      const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; const px = Math.max(1, Math.round(1.5 * S)); const dark = hexRgb('#1d2340'), light = hexRgb('#ece6da');
+      const id = cg.getImageData(0, 0, w, h), d = id.data;
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const o = (yy * w + xx) * 4; const l = phLum(src[o], src[o + 1], src[o + 2]) / 255; const th = (B[((yy / px | 0) % 4) * 4 + ((xx / px | 0) % 4)] + 0.5) / 16; const c = l > th ? light : dark; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+      cg.putImageData(id, 0, 0);
+    }
+    if (orig) { const id = cg.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i++) if ((i & 3) !== 3) d[i] = orig[i] + (d[i] - orig[i]) * mix; cg.putImageData(id, 0, 0); }
+    return;
+  }
+  const id = cg.getImageData(0, 0, w, h), d = id.data; const orig = new Uint8ClampedArray(d);
+  const dc = hexRgb(duoColor || '#90a8fc');
+  const gm = mode === 'thermal' ? phGM('thermal', [[0, '#0b0630'], [0.3, '#5a1a8c'], [0.55, '#d8344a'], [0.78, '#f7a21b'], [1, '#fffbe0']])
+    : mode === 'cyanotype' ? phGM('cyano', [[0, '#0b2550'], [0.5, '#2a64a6'], [1, '#e9f0f2']])
+      : mode === 'sepia' ? phGM('sepia', [[0, '#2a1d14'], [0.5, '#8c6a4a'], [1, '#f3e6cf']])
+        : mode === 'trix' ? phGM('trix', [[0, '#0d0d0d'], [0.25, '#2b2b2b'], [0.7, '#c9c9c7'], [1, '#f4f4f2']]) : null;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2]; const l = phLum(r, g, b);
+    switch (mode) {
+      case 'mono': { const v = l > 118 ? 235 : 28; r = g = b = v; break; }
+      case 'invert': r = 255 - r; g = 255 - g; b = 255 - b; break;
+      case 'duo': { const k = l / 255; r = 60 + (dc[0] - 60) * k + (255 - dc[0]) * k * k * 0.5; g = 60 + (dc[1] - 60) * k + (255 - dc[1]) * k * k * 0.5; b = 72 + (dc[2] - 72) * k + (255 - dc[2]) * k * k * 0.5; break; }
+      case 'film': r = phCurve(r * 1.04 + 6, 18, 248, 0.95); g = phCurve(g * 1.0 + 2, 16, 244, 0.97); b = phCurve(b * 0.9, 22, 232, 1.0); { const m = phLum(r, g, b); r = m + (r - m) * 0.9; g = m + (g - m) * 0.9; b = m + (b - m) * 0.88; } break;
+      case 'fade': { const m = l; r = phCurve(m + (r - m) * 0.78, 30, 240, 1.0) + 4; g = phCurve(m + (g - m) * 0.78, 28, 238, 1.0); b = phCurve(m + (b - m) * 0.78, 34, 230, 1.0); break; }
+      case 'polaroid': r = phCurve(r, 30, 246, 0.92) + 8; g = phCurve(g, 26, 240, 0.95) + 2; b = phCurve(b, 40, 226, 1.0) - 4; if (l < 90) { b += (90 - l) * 0.25; g += (90 - l) * 0.1; } break;
+      case 'bluehour': { const m = l; r = phCurve(m + (r - m) * 0.6, 14, 230, 1.08) * 0.88; g = phCurve(m + (g - m) * 0.6, 18, 236, 1.05) * 0.97; b = phCurve(m + (b - m) * 0.6, 34, 250, 0.98) * 1.08 + 8; break; }
+      case 'tealorange': { const k = l / 255; const sh = 1 - k; r = r * (0.82 + 0.3 * k) + 6; g = g * (0.95 + 0.04 * k) + sh * 10; b = b * (1.15 - 0.4 * k) + sh * 18; r = phCurve(r, 10, 248, 1.06); break; }
+      case 'dreamy': r = phCurve(r, 24, 255, 0.85) + 4; g = phCurve(g, 22, 252, 0.87); b = phCurve(b, 30, 255, 0.86) + 6; break;
+      case 'highkey': r = phCurve(r, 50, 255, 0.72); g = phCurve(g, 48, 255, 0.72); b = phCurve(b, 54, 255, 0.74); { const m = phLum(r, g, b); r = m + (r - m) * 0.75; g = m + (g - m) * 0.75; b = m + (b - m) * 0.75; } break;
+      case 'lowkey': r = phCurve(r, 4, 210, 1.45); g = phCurve(g, 4, 206, 1.45); b = phCurve(b, 8, 214, 1.4); break;
+      case 'infrared': { const nr = phC(g * 1.25 + 30), ng = phC(r * 0.55 + b * 0.25), nb = phC(b * 0.9 + g * 0.35); r = nr; g = ng; b = nb; r = phCurve(r, 20, 255, 0.9); break; }
+      case 'crossproc': r = phCurve(r, 10, 255, 0.85); g = phCurve(g, 0, 255, 0.95) * 1.04; b = phCurve(b, 60, 200, 1.1); break;
+      case 'riso': {
+        const w4 = w * 4, j = Math.min(d.length - 4, i + Math.round(3 * S) * 4 + Math.round(2 * S) * w4); const l2 = phLum(orig[j], orig[j + 1], orig[j + 2]);
+        const a = Math.pow(1 - l / 255, 0.9), bb = Math.pow(1 - l2 / 255, 1.6); // pink ink from this pixel, blue ink misregistered
+        r = 242 * (1 - a * 0.0) * (1 - bb * 1.0); g = 238 * (1 - a * 0.72) * (1 - bb * 0.53); b = 228 * (1 - a * 0.31) * (1 - bb * 0.25);
+        break;
+      }
+      case 'posterize': { const q = v => Math.round(v / 255 * 4) / 4 * 255; r = q(r); g = q(g); b = q(b); break; }
+      default: if (gm) { const k = (l | 0) * 3; r = gm[k]; g = gm[k + 1]; b = gm[k + 2]; }
+    }
+    if (gm && mode !== 'thermal') { const k = (Math.min(255, Math.max(0, l)) | 0) * 3; r = gm[k]; g = gm[k + 1]; b = gm[k + 2]; }
+    d[i] = phC(r); d[i + 1] = phC(g); d[i + 2] = phC(b);
+  }
+  if (mode === 'thermal') for (let i = 0; i < d.length; i += 4) { const k = (phLum(orig[i], orig[i + 1], orig[i + 2]) | 0) * 3; d[i] = gm[k]; d[i + 1] = gm[k + 1]; d[i + 2] = gm[k + 2]; }
+  // texture
+  const grain = { film: 12, fade: 10, polaroid: 10, trix: 20, sepia: 18, cyanotype: 14, riso: 22, bluehour: 10, lowkey: 12, crossproc: 10, infrared: 10 }[mode];
+  if (grain) phGrain(d, grain, mode !== 'film' && mode !== 'polaroid');
+  if (mix < 1) for (let i = 0; i < d.length; i++) if ((i & 3) !== 3) d[i] = orig[i] + (d[i] - orig[i]) * mix;
+  cg.putImageData(id, 0, 0);
+  // light & lens
+  const m = Math.min(1, mix);
+  if (mode === 'film') { phGlow(cg, w, h, 10 * S, 0.18 * m); phVignette(cg, w, h, 0.28 * m); }
+  if (mode === 'polaroid') phVignette(cg, w, h, 0.22 * m, '40,20,10');
+  if (mode === 'dreamy') { phGlow(cg, w, h, 14 * S, 0.55 * m); phVignette(cg, w, h, 0.12 * m, '255,240,250'); }
+  if (mode === 'highkey') phGlow(cg, w, h, 12 * S, 0.3 * m);
+  if (mode === 'lowkey' || mode === 'trix' || mode === 'bluehour') phVignette(cg, w, h, 0.38 * m);
+  if (mode === 'tealorange') phVignette(cg, w, h, 0.25 * m);
+}
+// draw a 2x scene canvas using base-unit coordinates (3-, 5- and 9-argument forms)
+function phDI(g, im, ...a) { const k = im._k || 1; if (a.length === 2) return g.drawImage(im, a[0], a[1], im.width / k, im.height / k); if (a.length === 8) return g.drawImage(im, a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], a[5], a[6], a[7]); return g.drawImage(im, ...a); }
 function hexRgb(h) { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 
 // render one "scene" (image with treatment, or a title card) into an offscreen canvas, cached per scene
@@ -30,11 +113,11 @@ function phScene(s, st, scene, w, h) {
   const key = 'phs' + s.id + '_' + scene.key;
   st.cache = st.cache || new Map();
   if (st.cache.has(scene.key)) return st.cache.get(scene.key);
-  const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); const cg = c.getContext('2d');
+  const K = 2; const c = document.createElement('canvas'); c.width = Math.round(w * K); c.height = Math.round(h * K); c._k = K; const cg = c.getContext('2d'); cg.scale(K, K);
   if (scene.kind === 'img') {
     const im = getImg(scene.src); if (!im) return null;
     drawCover(cg, im, 0, 0, w, h, 1 + (scene.zoom || 0), scene.ox || 0, scene.oy || 0);
-    phTreat(cg, c.width, c.height, scene.mode, s.props.duoColor, s.props.treatMix ?? 1);
+    cg.setTransform(1, 0, 0, 1, 0, 0); phTreat(cg, c.width, c.height, scene.mode, s.props.duoColor, s.props.treatMix ?? 1);
   } else drawCard(cg, w, h, scene, s.props);
   st.cache.set(scene.key, c); if (st.cache.size > 40) st.cache.delete(st.cache.keys().next().value);
   return c;
@@ -86,7 +169,9 @@ SECTIONS.photo = {
     if (st.sig !== sig) {
       st.sig = sig; st.cache = new Map(); st.list = []; let ci = 0;
       srcs.forEach((src, i) => {
-        const mode = p.modes === '원본 위주' ? (i === 0 || rnd() < 0.75 ? 'color' : PH_MODES[1 + Math.floor(rnd(3))]) : p.modes === '랜덤' ? (i === 0 ? 'color' : PH_MODES[Math.floor(rnd(PH_MODES.length))]) : p.modes === '원본' ? 'color' : p.modes === '흑백 1-bit' ? 'mono' : p.modes === '듀오톤' ? 'duo' : 'invert';
+        const inv = Object.fromEntries(Object.entries(PH_LOOKS).map(([k, v]) => [v, k])); const legacy = { '흑백 1-bit': 'mono', '듀오톤': 'duo', '반전': 'invert', '원본': 'color' };
+        const set = PH_SETS[p.modes]; const pickFrom = a => a[Math.floor(rnd(a.length))];
+        const mode = p.modes === '원본 위주' ? (i === 0 || rnd() < 0.6 ? 'color' : pickFrom(PH_SOFT)) : set ? (i === 0 && p.modes === '랜덤' ? 'color' : pickFrom(set)) : (inv[p.modes] || legacy[p.modes] || 'color');
         st.list.push({ kind: 'img', src, mode, key: 'i' + i + mode, zoom: rnd(0, 0.08), ox: rnd(-10, 10), oy: rnd(-10, 10) });
         if (cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci }); }
       });
@@ -107,13 +192,15 @@ SECTIONS.photo = {
     }
     const scene = list.length ? list[st.idx % list.length] : null;
     const img = scene ? phScene(s, st, scene, w, h) : null;
+    // pre-render the next scene between frames so the beat cut itself doesn't stall
+    if (list.length > 1 && !st.pre && p.order !== '랜덤') { const nx = list[(st.idx + 1) % list.length]; if (nx && !(st.cache && st.cache.has(nx.key))) { st.pre = true; (window.requestIdleCallback || setTimeout)(() => { try { phScene(s, st, nx, w, h); } catch (e) { } st.pre = false; }); } }
     const zoom = 1 + p.zoomPulse * clamp(A.bands.low * 8, 0, 1);
-    if (img) g.drawImage(img, x - (zoom - 1) * w / 2, y - (zoom - 1) * h / 2, w * zoom, h * zoom);
+    if (img) phDI(g, img, x - (zoom - 1) * w / 2, y - (zoom - 1) * h / 2, w * zoom, h * zoom);
     else { monoText(g, '이미지를 넣어 주세요 (여러 장 가능)', x + 10, y + 20, 8, '#8a8a96'); }
     // ---- pixel-stair transition (old scene eaten by 8 px blocks along a diagonal) ----
     if (st.trans && img) {
       const tr = st.trans, k = (A.t - tr.start) / tr.dur; const old = phScene(s, st, list[tr.from], w, h);
-      if (k >= 1 || !old) st.trans = null; else { const B = 8, R = hashRand(tr.seed); for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) { const thr = (bx / w * 0.6 + by / h * 0.4) + (R() - 0.5) * 0.25; if (thr > k) g.drawImage(old, bx, by, B, B, x + bx, y + by, B, B); } }
+      if (k >= 1 || !old) st.trans = null; else { const B = 8, R = hashRand(tr.seed); for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) { const thr = (bx / w * 0.6 + by / h * 0.4) + (R() - 0.5) * 0.25; if (thr > k) phDI(g, old, bx, by, B, B, x + bx, y + by, B, B); } }
     }
     // ---- hit glitches ----
     st.fx = st.fx || [];
@@ -126,14 +213,14 @@ SECTIONS.photo = {
     st.fx = st.fx.filter(f => f.until > A.t);
     if (img) for (const f of st.fx) {
       const R = hashRand(f.seed);
-      if (f.kind === 'slice') { const n = 2 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const sy = R() * h, sh = 3 + R() * 34, dx = (R() - 0.5) * w * 0.5 * p.glitch; g.drawImage(img, 0, sy, w, sh, x + dx, y + sy, w, sh); } }
-      if (f.kind === 'strips') { const alt = list[f.alt] ? phScene(s, st, list[f.alt], w, h) : img; let sx = 0; while (sx < w) { const sw = 20 + R() * 40; const src = R() < 0.5 ? alt : img; if (src) g.drawImage(src, Math.min(w - 1, sx + (R() - 0.5) * 60), 0, sw, h, x + sx, y, sw, h); sx += sw; } }
-      if (f.kind === 'smear') { const sy = f.y0, sh = 6 + R() * 40; g.drawImage(img, w * 0.3, sy, 4, sh, x, y + sy, w, sh); }
+      if (f.kind === 'slice') { const n = 2 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const sy = R() * h, sh = 3 + R() * 34, dx = (R() - 0.5) * w * 0.5 * p.glitch; phDI(g, img, 0, sy, w, sh, x + dx, y + sy, w, sh); } }
+      if (f.kind === 'strips') { const alt = list[f.alt] ? phScene(s, st, list[f.alt], w, h) : img; let sx = 0; while (sx < w) { const sw = 20 + R() * 40; const src = R() < 0.5 ? alt : img; if (src) phDI(g, src, Math.min(w - 1, sx + (R() - 0.5) * 60), 0, sw, h, x + sx, y, sw, h); sx += sw; } }
+      if (f.kind === 'smear') { const sy = f.y0, sh = 6 + R() * 40; phDI(g, img, w * 0.3, sy, 4, sh, x, y + sy, w, sh); }
       if (f.kind === 'blocks') { g.fillStyle = '#3fd0e0'; const n = 3 + Math.floor(R() * 8); for (let i = 0; i < n; i++) { const bw = 8 * (1 + Math.floor(R() * 5)), bh = 8 * (1 + Math.floor(R() * 3)); g.globalAlpha = 0.55 + R() * 0.4; g.fillRect(x + Math.floor(R() * w / 8) * 8, y + Math.floor(R() * h / 8) * 8, bw, bh); } g.globalAlpha = 1; }
     }
     // ---- RGB split on strong flux ----
     const split = p.fxRgb && img ? clamp(A.flux.ALL * 30 * p.glitch, 0, 6) : 0;
-    if (split > 0.8) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'screen'; g.drawImage(img, x + split, y); g.globalCompositeOperation = 'multiply'; g.drawImage(img, x - split, y); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    if (split > 0.8) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'screen'; phDI(g, img, x + split, y); g.globalCompositeOperation = 'multiply'; phDI(g, img, x - split, y); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     // ---- ink spread (8 px black blocks grow over ~2.3 s, then recede) ----
     if (st.ink) {
       const k = (A.t - st.ink.start) / st.ink.dur; if (k >= 1) st.ink = null; else {
@@ -146,7 +233,7 @@ SECTIONS.photo = {
     if (p.flash && A.bigHit && (!st.didFlash || rnd() < 0.3)) { st.flashUntil = A.t + 0.7; st.didFlash = true; }
     if (A.t < st.flashUntil) {
       g.fillStyle = p.flashColor; g.fillRect(x, y, w, h);
-      if (img) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; g.drawImage(img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      if (img) { g.globalCompositeOperation = 'difference'; g.globalAlpha = 0.85; phDI(g, img, x, y); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       if (p.bigWord && !(scene && scene.kind === 'card')) { g.fillStyle = '#eef3f3'; const sz = Math.min(w * 0.3, h / (p.bigWord.length + 1)); g.font = `900 ${sz}px ${T.sans}`; g.textAlign = 'center'; [...p.bigWord].forEach((ch, i) => g.fillText(ch, x + w * 0.7, y + h * 0.1 + (i + 1) * sz * 1.02)); g.textAlign = 'left'; monoText(g, 'NOT YET  /  T+' + A.fmtTime(A.t), x + 10, y + h - 12, 7, '#cfe3e3'); }
     }
     // ---- lyrics: one line per swap, typing reveal, optional strike-through word ----
@@ -166,7 +253,7 @@ SECTIONS.photo = {
 };
 Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
-  modes: ['원본 위주', '랜덤', '원본', '흑백 1-bit', '듀오톤', '반전'], treatMix: [0, 1, 0.05], duoColor: 'color',
+  modes: ['원본 위주', '감성 필름 세트', '그래픽 세트', '랜덤 (전부)', '랜덤', ...Object.values(PH_LOOKS)], treatMix: [0, 1, 0.05], duoColor: 'color',
   fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
   cards: 'textarea', cardEvery: [0, 20, 1], typing: 'bool', strike: 'bool',
 });
