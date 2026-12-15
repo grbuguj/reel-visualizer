@@ -120,7 +120,7 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
   const imgsIdx = list.map((l, i) => l.kind === 'img' ? i : -1).filter(i => i >= 0);
   const cachedIdx = imgsIdx.filter(i => st.cache && st.cache.has(list[i].key) && i !== st.idx);
   const pickAlt = () => { const pool = cachedIdx.length ? cachedIdx : imgsIdx; return pool[Math.floor(rnd(pool.length))]; };
-  const sceneOf = i => list[i] ? phScene(s, st, list[i], w, h) : null;
+  const sceneOf = i => phCached(st, list[i]); // cache only: a mix effect must never stall the frame
   st.mx = st.mx || [];
   // triggers
   const kinds = []; if (p.fxMosaic) kinds.push('mosaic'); if (p.fxTear) kinds.push('tear'); if (p.fxDouble) kinds.push('double'); if (p.fxMelt) kinds.push('melt');
@@ -210,7 +210,7 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
         g.save(); g.globalAlpha = 1 - Math.max(0, (kk - 0.6) / 0.4);
         const cx = x + t.cx * w, cy = y + t.cy * h; g.translate(cx + ox, cy + oy); g.rotate(t.vr * e); g.translate(-cx, -cy);
         g.beginPath(); g.moveTo(x + t.t[0][0] * w, y + t.t[0][1] * h); g.lineTo(x + t.t[1][0] * w, y + t.t[1][1] * h); g.lineTo(x + t.t[2][0] * w, y + t.t[2][1] * h); g.closePath();
-        g.save(); g.clip(); phDI(g, old, x, y, w, h); g.restore();
+        g.save(); g.clip(); { const xs = t.t.map(q => q[0] * w), ys = t.t.map(q => q[1] * h); const bx = Math.max(0, Math.min(...xs) - 1), by = Math.max(0, Math.min(...ys) - 1), bw = Math.min(w, Math.max(...xs) + 1) - bx, bh = Math.min(h, Math.max(...ys) + 1) - by; if (bw > 0 && bh > 0) phDI(g, old, bx, by, bw, bh, x + bx, y + by, bw, bh); } g.restore();
         if (kk < 0.5) { g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - kk * 2)})`; g.lineWidth = 0.8; g.stroke(); }
         g.restore();
       }
@@ -219,6 +219,59 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
 }
 function hexRgb(h) { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 
+// ===== background scene builder: photo looks are processed in a Web Worker (OffscreenCanvas) so cuts never stall =====
+let PH_W = null, PH_WID = 0; const PH_WCB = new Map();
+function phWorkerSrc() {
+  return `const PH_LUT = new Map(); const PH_GM = {};
+const phC = ${phC}; const phLum = ${phLum};
+${hexRgb}
+${phCurve}
+${phGradMap}
+${phGM}
+${phGrain}
+${phVignette}
+${phTreat}
+function phGlow(cg, w, h, blur, alpha, op = 'screen') { const t = new OffscreenCanvas(w, h); t.getContext('2d').drawImage(cg.canvas, 0, 0); cg.save(); cg.filter = 'blur(' + blur + 'px)'; cg.globalCompositeOperation = op; cg.globalAlpha = alpha; cg.drawImage(t, 0, 0); cg.restore(); }
+onmessage = e => { const { id, bmp, W, H, K, zoom, ox, oy, mode, duo, mix } = e.data; try {
+  const c = new OffscreenCanvas(W, H); const cg = c.getContext('2d', { willReadFrequently: true }); cg.scale(K, K);
+  const w = W / K, h = H / K, sc = Math.max(w / bmp.width, h / bmp.height) * (1 + zoom), dw = bmp.width * sc, dh = bmp.height * sc;
+  cg.drawImage(bmp, (w - dw) / 2 + ox, (h - dh) / 2 + oy, dw, dh); bmp.close();
+  cg.setTransform(1, 0, 0, 1, 0, 0); phTreat(cg, W, H, mode, duo, mix);
+  const out = c.transferToImageBitmap(); postMessage({ id, out }, [out]);
+} catch (err) { postMessage({ id, err: String(err) }); } };`;
+}
+function phWorker() {
+  if (PH_W === false) return null; if (PH_W) return PH_W;
+  try {
+    if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') throw new Error('no offscreen');
+    PH_W = new Worker(URL.createObjectURL(new Blob([phWorkerSrc()], { type: 'text/javascript' })));
+    PH_W.onmessage = e => { const cb = PH_WCB.get(e.data.id); PH_WCB.delete(e.data.id); if (cb) cb(e.data); };
+    PH_W.onerror = () => { PH_W = false; for (const cb of PH_WCB.values()) cb({}); PH_WCB.clear(); };
+  } catch (e) { PH_W = false; }
+  return PH_W || null;
+}
+const phCacheCap = st => Math.min(80, Math.max(40, (st.list ? st.list.length : 0) + 6));
+// queue every picture of the list to the worker (2 in flight), nearest-upcoming first
+function phWarm(s, st, w, h) {
+  const wk = phWorker(); if (!wk || !st.list || !st.list.length) return false;
+  st.cache = st.cache || new Map(); st.busy = st.busy || new Set(); st.warmN = st.warmN || 0;
+  const n = st.list.length, base = (st.idx || 0) % n;
+  while (st.warmN < 2) {
+    let next = null; for (let o = 0; o < n && !next; o++) { const sc = st.list[(base + o) % n]; if (sc.kind === 'img' && !st.cache.has(sc.key) && !st.busy.has(sc.key) && getImg(sc.src)) next = sc; }
+    if (!next || st.cache.size >= phCacheCap(st)) break;
+    const sig = st.sig, key = next.key, K = 2, W = Math.round(w * K), H = Math.round(h * K), im = getImg(next.src);
+    st.busy.add(key); st.warmN++;
+    const done = () => { st.warmN--; st.busy.delete(key); };
+    createImageBitmap(im).then(bmp => {
+      const id = ++PH_WID;
+      PH_WCB.set(id, r => { done(); if (r.out && st.sig === sig) { r.out._k = K; st.cache.set(key, r.out); } });
+      wk.postMessage({ id, bmp, W, H, K, zoom: next.zoom || 0, ox: next.ox || 0, oy: next.oy || 0, mode: next.mode, duo: s.props.duoColor, mix: s.props.treatMix ?? 1 }, [bmp]);
+    }).catch(done);
+  }
+  return true;
+}
+const phReady = (st, sc) => !!sc && (sc.kind !== 'img' || (st.cache && st.cache.has(sc.key)));
+const phCached = (st, sc) => sc && st.cache ? st.cache.get(sc.key) || null : null;
 // render one "scene" (image with treatment, or a title card) into an offscreen canvas, cached per scene
 function phScene(s, st, scene, w, h) {
   const key = 'phs' + s.id + '_' + scene.key;
@@ -233,7 +286,7 @@ function phScene(s, st, scene, w, h) {
     const im = getImg(scene.bgSrc); if (!im) return null;
     drawCover(cg, im, 0, 0, w, h, 1.04, 0, 0); drawCard(cg, w, h, scene, s.props, true);
   } else drawCard(cg, w, h, scene, s.props);
-  st.cache.set(scene.key, c); if (st.cache.size > 40) st.cache.delete(st.cache.keys().next().value);
+  st.cache.set(scene.key, c); if (st.cache.size > phCacheCap(st)) st.cache.delete(st.cache.keys().next().value);
   return c;
 }
 function drawCard(cg, w, h, sc, p, onImg = false) {
@@ -307,6 +360,7 @@ SECTIONS.photo = {
     const hold = cur && cur.kind === 'card' ? 0.73 : p.hold; // reference cards stay ~22 frames
     if (list.length > 1 && trig && A.running && A.t - st.lastSwap >= hold) {
       const prev = st.idx; st.idx = p.order === '랜덤' ? Math.floor(rnd(list.length)) : (st.idx + 1) % list.length; if (st.idx === prev) st.idx = (st.idx + 1) % list.length;
+      if (PH_W && !phReady(st, list[st.idx])) { let j = st.idx, n = 0; while (n++ < list.length && (!phReady(st, list[j]) || j === prev)) j = (j + 1) % list.length; st.idx = phReady(st, list[j]) && j !== prev ? j : prev; }
       // title cards: at most cardMax per song, at least cardGap seconds apart (0 = no limit)
       if (list[st.idx] && list[st.idx].kind === 'card') {
         const maxC = p.cardMax ?? 2, gap = p.cardGap ?? 12, over = (maxC > 0 && (st.cardCount || 0) >= maxC) || A.t - (st.lastCard ?? -1e9) < gap;
@@ -330,14 +384,16 @@ SECTIONS.photo = {
     const scene = list.length ? list[st.idx % list.length] : null;
     const img = scene ? phScene(s, st, scene, w, h) : null;
     // pre-render the next scene between frames so the beat cut itself doesn't stall
-    if (list.length > 1 && !st.pre && p.order !== '랜덤') { const nx = list[(st.idx + 1) % list.length]; if (nx && !(st.cache && st.cache.has(nx.key))) { st.pre = true; (window.requestIdleCallback || setTimeout)(() => { try { phScene(s, st, nx, w, h); } catch (e) { } st.pre = false; }); } }
+    if (!phWarm(s, st, w, h)) {
+      if (list.length > 1 && !st.pre && p.order !== '랜덤') { const nx = list[(st.idx + 1) % list.length]; if (nx && !(st.cache && st.cache.has(nx.key))) { st.pre = true; (window.requestIdleCallback || setTimeout)(() => { try { phScene(s, st, nx, w, h); } catch (e) { } st.pre = false; }); } }
+    }
     const zoom = 1 + p.zoomPulse * clamp(A.bands.low * 8, 0, 1);
     if (img) phDI(g, img, x - (zoom - 1) * w / 2, y - (zoom - 1) * h / 2, w * zoom, h * zoom);
     else { monoText(g, '이미지를 넣어 주세요 (여러 장 가능)', x + 10, y + 20, 8, '#8a8a96'); }
     // ---- pixel-stair transition (old scene eaten by 8 px blocks along a diagonal) ----
     if (st.trans && img) {
-      const tr = st.trans, k = (A.t - tr.start) / tr.dur; const old = phScene(s, st, list[tr.from], w, h);
-      if (k >= 1 || !old) st.trans = null; else { const B = 8, R = hashRand(tr.seed); for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) { const thr = (bx / w * 0.6 + by / h * 0.4) + (R() - 0.5) * 0.25; if (thr > k) phDI(g, old, bx, by, B, B, x + bx, y + by, B, B); } }
+      const tr = st.trans, k = (A.t - tr.start) / tr.dur; const old = phCached(st, list[tr.from]);
+      if (k >= 1 || !old) st.trans = null; else { const B = 8, R = hashRand(tr.seed); g.save(); g.beginPath(); for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) { const thr = (bx / w * 0.6 + by / h * 0.4) + (R() - 0.5) * 0.25; if (thr > k) g.rect(x + bx, y + by, Math.min(B, w - bx), Math.min(B, h - by)); } g.clip(); phDI(g, old, x, y, w, h); g.restore(); }
     }
     // ---- hit glitches ----
     st.fx = st.fx || [];
@@ -351,7 +407,7 @@ SECTIONS.photo = {
     if (img) for (const f of st.fx) {
       const R = hashRand(f.seed);
       if (f.kind === 'slice') { const n = 2 + Math.floor(R() * 5); for (let i = 0; i < n; i++) { const sy = R() * h, sh = 3 + R() * 34, dx = (R() - 0.5) * w * 0.5 * p.glitch; phDI(g, img, 0, sy, w, sh, x + dx, y + sy, w, sh); } }
-      if (f.kind === 'strips') { const alt = list[f.alt] ? phScene(s, st, list[f.alt], w, h) : img; let sx = 0; while (sx < w) { const sw = 20 + R() * 40; const src = R() < 0.5 ? alt : img; if (src) phDI(g, src, Math.min(w - 1, sx + (R() - 0.5) * 60), 0, sw, h, x + sx, y, sw, h); sx += sw; } }
+      if (f.kind === 'strips') { const alt = phCached(st, list[f.alt]) || img; let sx = 0; while (sx < w) { const sw = 20 + R() * 40; const src = R() < 0.5 ? alt : img; if (src) phDI(g, src, Math.min(w - 1, sx + (R() - 0.5) * 60), 0, sw, h, x + sx, y, sw, h); sx += sw; } }
       if (f.kind === 'smear') { const sy = f.y0, sh = 6 + R() * 40; phDI(g, img, w * 0.3, sy, 4, sh, x, y + sy, w, sh); }
       if (f.kind === 'blocks') { g.fillStyle = '#3fd0e0'; const n = 3 + Math.floor(R() * 8); for (let i = 0; i < n; i++) { const bw = 8 * (1 + Math.floor(R() * 5)), bh = 8 * (1 + Math.floor(R() * 3)); g.globalAlpha = 0.55 + R() * 0.4; g.fillRect(x + Math.floor(R() * w / 8) * 8, y + Math.floor(R() * h / 8) * 8, bw, bh); } g.globalAlpha = 1; }
     }
