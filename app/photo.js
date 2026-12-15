@@ -257,7 +257,9 @@ function phWarm(s, st, w, h) {
   st.cache = st.cache || new Map(); st.busy = st.busy || new Set(); st.warmN = st.warmN || 0;
   const n = st.list.length, base = (st.idx || 0) % n;
   while (st.warmN < 2) {
-    let next = null; for (let o = 0; o < n && !next; o++) { const sc = st.list[(base + o) % n]; if (sc.kind === 'img' && !st.cache.has(sc.key) && !st.busy.has(sc.key) && getImg(sc.src)) next = sc; }
+    if (s.props.order === '랜덤' && !(st.bag && st.bag.length)) { st.bag = st.list.map((_, i) => i).filter(i => i !== st.idx); for (let i = st.bag.length - 1; i > 0; i--) { const j = Math.floor(rnd(i + 1)); [st.bag[i], st.bag[j]] = [st.bag[j], st.bag[i]]; } }
+    const ord = s.props.order === '랜덤' ? [st.idx || 0, ...st.bag, ...st.list.map((_, i) => i)] : st.list.map((_, o) => (base + o) % n);
+    let next = null; for (const oi of ord) { if (next) break; const sc = st.list[oi]; if (sc.kind === 'img' && !st.cache.has(sc.key) && !st.busy.has(sc.key) && getImg(sc.src)) next = sc; }
     if (!next || st.cache.size >= phCacheCap(st)) break;
     const sig = st.sig, key = next.key, K = 2, W = Math.round(w * K), H = Math.round(h * K), im = getImg(next.src);
     st.busy.add(key); st.warmN++;
@@ -350,7 +352,7 @@ SECTIONS.photo = {
         if (!p.cardOnImage && cards.length && p.cardEvery > 0 && (i + 1) % p.cardEvery === 0) { const t = cards[ci++ % cards.length]; const style = /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][ci % 4]; st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style, key: 'c' + ci, bgSrc: p.cardOnImage ? srcs[(i + 1) % srcs.length] : null }); }
       });
       if (!srcs.length && cards.length) cards.forEach((t, i) => st.list.push({ kind: 'card', text: t.replace(/\|\s*wall\s*$/i, ''), style: /\|\s*wall\s*$/i.test(t) ? 'wall' : ['dark', 'black', 'light', 'blue'][i % 4], key: 'c' + i }));
-      st.idx = 0; st.lastSwap = -9; st.trans = null;
+      st.idx = p.order === '랜덤' && st.list.length ? Math.floor(rnd(st.list.length)) : 0; st.bag = []; st.lastSwap = -9; st.trans = null;
     }
     const list = st.list;
     // ---- advance on the chosen trigger ----
@@ -359,8 +361,14 @@ SECTIONS.photo = {
     const cur = list[st.idx % Math.max(1, list.length)];
     const hold = cur && cur.kind === 'card' ? 0.73 : p.hold; // reference cards stay ~22 frames
     if (list.length > 1 && trig && A.running && A.t - st.lastSwap >= hold) {
-      const prev = st.idx; st.idx = p.order === '랜덤' ? Math.floor(rnd(list.length)) : (st.idx + 1) % list.length; if (st.idx === prev) st.idx = (st.idx + 1) % list.length;
-      if (PH_W && !phReady(st, list[st.idx])) { let j = st.idx, n = 0; while (n++ < list.length && (!phReady(st, list[j]) || j === prev)) j = (j + 1) % list.length; st.idx = phReady(st, list[j]) && j !== prev ? j : prev; }
+      const prev = st.idx;
+      if (p.order === '랜덤') { // shuffle bag: every picture once per round in random order, no back-to-back repeat
+        st.bag = (st.bag || []).filter(i => i < list.length);
+        if (!st.bag.length) { st.bag = list.map((_, i) => i).filter(i => i !== prev); for (let i = st.bag.length - 1; i > 0; i--) { const j = Math.floor(rnd(i + 1)); [st.bag[i], st.bag[j]] = [st.bag[j], st.bag[i]]; } }
+        const bi = PH_W ? st.bag.findIndex(i => phReady(st, list[i])) : 0;
+        if (bi >= 0) st.idx = st.bag.splice(bi, 1)[0];
+      } else { st.idx = (st.idx + 1) % list.length; if (st.idx === prev) st.idx = (st.idx + 1) % list.length; }
+      if (p.order !== '랜덤' && PH_W && !phReady(st, list[st.idx])) { let j = st.idx, n = 0; while (n++ < list.length && (!phReady(st, list[j]) || j === prev)) j = (j + 1) % list.length; st.idx = phReady(st, list[j]) && j !== prev ? j : prev; }
       // title cards: at most cardMax per song, at least cardGap seconds apart (0 = no limit)
       if (list[st.idx] && list[st.idx].kind === 'card') {
         const maxC = p.cardMax ?? 2, gap = p.cardGap ?? 12, over = (maxC > 0 && (st.cardCount || 0) >= maxC) || A.t - (st.lastCard ?? -1e9) < gap;
