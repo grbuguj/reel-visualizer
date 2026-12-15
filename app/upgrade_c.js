@@ -63,6 +63,7 @@
   // MIDI if loaded, else the notes pre-analysed from the playing audio file (gives future notes too)
   function rollNotes(p, st) {
     const m = midiNotes(p, st); if (m) return m;
+    if (A.anF && A.sourceKind === 'capture' && A.futNotes) { st.mBpm = 0; st.mMaxDur = Math.max(1, A.futMaxDur || 1); return A.futNotes; }
     if (p.prFileNotes !== false && A.sourceKind === 'file' && A.fileNotes && A.fileNotes.length) { st.mBpm = 0; st.mMaxDur = A.fileNotesMaxDur || 4; return A.fileNotes; }
     return null;
   }

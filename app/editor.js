@@ -286,7 +286,8 @@ $('jsonIn').onchange = async () => { const f = $('jsonIn').files[0]; if (!f) ret
 // ---------- audio buttons ----------
 function status(msg, err) { const el = $('status'); el.textContent = msg; el.className = err ? 'err' : ''; }
 function resetStates() { state.clear(); }
-$('btnCapture').onclick = async () => { try { await A.startCapture(); resetStates(); status('소리 잡는 중 — 공유한 탭/화면에서 음악을 트세요.'); } catch (e) { status(e.message || String(e), true); } };
+$('btnCapture').onclick = async () => { try { await A.startCapture(); resetStates(); status(A.look ? `소리 잡는 중 — 미래 음 모드: 화면·소리가 ${A.look}초 늦게 나와요(녹화도 맞춰져요).` : '소리 잡는 중 — 공유한 탭/화면에서 음악을 트세요.'); } catch (e) { status(e.message || String(e), true); } };
+$('lookSel').value = String(A.lookahead || 0); $('lookSel').onchange = () => { A.lookahead = +$('lookSel').value; localStorage.setItem('reelviz.look', A.lookahead); status(A.lookahead ? `탭 소리를 ${A.lookahead}초 늦춰서 미래 음을 보여줘요 — 「탭 소리」를 다시 눌러 주세요.` : '미래 음 끔 — 「탭 소리」를 다시 눌러 주세요.'); };
 $('btnMic').onclick = async () => { try { await A.startMic(); resetStates(); status('마이크 입력 중'); } catch (e) { status(e.message || String(e), true); } };
 $('btnFile').onclick = () => $('fileIn').click();
 $('fileIn').onchange = async () => { const f = $('fileIn').files[0]; if (!f) return; try { await A.startFile(f); resetStates(); status('재생 중: ' + f.name); } catch (e) { status(e.message || String(e), true); } $('fileIn').value = ''; };

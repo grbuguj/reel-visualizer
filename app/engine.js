@@ -77,11 +77,12 @@ A.stop = () => {
   if (A.el) { A.el.pause(); }
   try { A.input && A.input.disconnect(); } catch (e) { }
   try { A.wk && A.wk.disconnect(); A.wk = null; } catch (e) { }
+  try { A.delay && A.delay.disconnect(); A.liveSrc && A.liveSrc.disconnect(); } catch (e) { } A.delay = null; A.anF = null; A.liveSrc = null;
   A.running = false; A.stream = null;
 };
 
 A.reset = () => {
-  A.hits = []; A.hitCount = 0; A.bandCount = { LOW: 0, MID: 0, HIGH: 0 }; A.notes = []; A.activeNotes = new Map();
+  A.hits = []; A.hitCount = 0; A.bandCount = { LOW: 0, MID: 0, HIGH: 0 }; A.notes = []; A.activeNotes = new Map(); A.futNotes = []; A.futActive = new Map(); A.futMaxDur = 0;
   A.envAll = []; for (const k in A.fluxHist) A.fluxHist[k] = []; A.levelHist = []; A.kBlocks = [];
   A.chromaLong = new Array(12).fill(0); A.lastHit = { LOW: -9, MID: -9, HIGH: -9 }; A.beatPhase0 = 0; A.bpmConf = 0;
   A.t0 = performance.now() / 1000; A.t = 0; A.ctxT0 = A.ctx ? A.ctx.currentTime : 0; A.mediaOffset = -A.ctxT0; A.pending = []; A.pendingBig = false; A._lI = 0; A._lIn = 0; A.bandRef = {}; A.lastBeatIdx = -1; A.lastBarIdx = -1;
@@ -91,10 +92,19 @@ A.reset = () => {
 // Source 1: capture a tab / the system (user picks in Chrome's dialog, must tick "share audio")
 A.startCapture = async () => {
   A.ensureCtx(); A.stop();
-  const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
+  const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 1 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: A.lookahead > 0 }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
   if (!s.getAudioTracks().length) { s.getTracks().forEach(t => t.stop()); throw new Error('오디오가 공유되지 않았어요. 공유 창에서 "탭 오디오 공유"/"시스템 오디오 공유"를 켜 주세요.'); }
   s.getVideoTracks().forEach(t => t.stop());
-  A.stream = s; await A.buildGraph(A.ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks())));
+  const src = A.ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
+  A.stream = s; A.look = A.lookahead > 0 ? A.lookahead : 0;
+  if (A.look) {
+    // lookahead: everything (visuals, recording, what you hear) runs on audio delayed by `look` seconds;
+    // a separate ear on the live signal finds notes `look` seconds early -> piano roll shows future notes
+    A.delay = A.ctx.createDelay(12); A.delay.delayTime.value = A.look; src.connect(A.delay); A.delay.connect(A.ctx.destination);
+    A.anF = A.ctx.createAnalyser(); A.anF.fftSize = A.fftSize; A.anF.smoothingTimeConstant = 0; src.connect(A.anF); A.liveSrc = src;
+    A.specF = new Float32Array(A.anF.frequencyBinCount); A.waveF = new Float32Array(A.fftSize);
+    await A.buildGraph(A.delay);
+  } else { A.anF = null; await A.buildGraph(src); }
   A.sourceKind = 'capture'; A.reset(); A.running = true;
   s.getAudioTracks()[0].addEventListener('ended', () => { A.running = false; A.listeners.forEach(f => f('ended')); });
 };
@@ -116,6 +126,7 @@ A.startFile = async (file) => {
 };
 // Files: pre-analyse the whole song once (same tracker as live, in a worker) so the piano roll can show FUTURE notes
 A.fileNotes = null; A.fileNotesState = '';
+A.lookahead = +(localStorage.getItem('reelviz.look') || 0);
 const NOTE_WORKER_SRC = `
 onmessage = e => {
   const { x, sr, N } = e.data; const hop = Math.round(sr / 60); const half = N >> 1;
@@ -271,16 +282,16 @@ A.estimateKey = () => {
 };
 
 // polyphonic-ish note tracker for the piano roll: spectral peaks 65-2100 Hz -> midi
-A.trackNotes = () => {
-  const found = new Map();
-  if (A.rmsDb > -52) {
+A.findNotes = (specDb, rmsDb) => {
+  const found = new Map(); const sd = specDb;
+  if (rmsDb > -52) {
     const b0 = binOf(62), b1 = binOf(2100); const peaks = [];
-    let mx = -200; for (let i = b0; i <= b1; i++) mx = Math.max(mx, A.specDb[i]);
-    for (let i = b0 + 1; i < b1; i++) { const v = A.specDb[i]; if (v > A.specDb[i - 1] && v >= A.specDb[i + 1] && v > mx - 22) peaks.push([v, i]); }
+    let mx = -200; for (let i = b0; i <= b1; i++) mx = Math.max(mx, sd[i]);
+    for (let i = b0 + 1; i < b1; i++) { const v = sd[i]; if (v > sd[i - 1] && v >= sd[i + 1] && v > mx - 22) peaks.push([v, i]); }
     peaks.sort((a, b) => b[0] - a[0]);
     for (const [v, i] of peaks.slice(0, 6)) {
       // parabolic interpolation
-      const a = A.specDb[i - 1], b = A.specDb[i], c = A.specDb[i + 1]; const p = 0.5 * (a - c) / (a - 2 * b + c || 1);
+      const a = sd[i - 1], b = sd[i], c = sd[i + 1]; const p = 0.5 * (a - c) / (a - 2 * b + c || 1);
       const f = A.freqOf(i + p); const m = Math.round(69 + 12 * Math.log2(f / 440));
       if (m < 36 || m > 96) continue;
       // suppress harmonics of a stronger lower note already found
@@ -288,6 +299,17 @@ A.trackNotes = () => {
       if (!harm && !found.has(m)) found.set(m, (v - (mx - 22)) / 22);
       if (found.size >= 4) break;
     }
+  }
+  return found;
+};
+A.trackNotes = () => {
+  const found = A.findNotes(A.specDb, A.rmsDb);
+  if (A.anF) { // lookahead ear: notes stamped `look` seconds ahead of the (delayed) song time
+    A.anF.getFloatFrequencyData(A.specF); A.anF.getFloatTimeDomainData(A.waveF); let s2 = 0; for (let i = 0; i < A.waveF.length; i++) s2 += A.waveF[i] * A.waveF[i];
+    const ff = A.findNotes(A.specF, 20 * Math.log10(Math.sqrt(s2 / A.waveF.length) + 1e-9)), tf = A.t + A.look;
+    for (const [m, vel] of ff) { const n = A.futActive.get(m); if (!n) { const nn = { midi: m, t0: tf, t1: tf, vel }; A.futActive.set(m, nn); A.futNotes.push(nn); } else { n.t1 = tf; n.vel = Math.max(n.vel, vel); A.futMaxDur = Math.max(A.futMaxDur, n.t1 - n.t0); } }
+    for (const [m, n] of [...A.futActive]) if (!ff.has(m) && tf - n.t1 > 0.06) { A.futActive.delete(m); if (n.t1 - n.t0 < 0.05) { const k = A.futNotes.lastIndexOf(n); if (k >= 0) A.futNotes.splice(k, 1); } else n.t1 += 1 / 60; }
+    while (A.futNotes.length && A.t - A.futNotes[0].t1 > 40) A.futNotes.shift();
   }
   for (const [m, vel] of found) { if (!A.activeNotes.has(m)) { const n = { midi: m, t0: A.t, t1: A.t, vel }; A.activeNotes.set(m, n); A.notes.push(n); } else { const n = A.activeNotes.get(m); n.t1 = A.t; n.vel = Math.max(n.vel, vel); } }
   for (const [m, n] of [...A.activeNotes]) { if (!found.has(m)) { if (A.t - n.t1 > 0.06) A.activeNotes.delete(m); } }
