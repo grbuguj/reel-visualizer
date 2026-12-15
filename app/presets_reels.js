@@ -22,7 +22,7 @@ Object.assign(PRESETS, {
     H(40, 85, 637, 38, '곡 제목'), ['photo', 41, 136, 452, 740, {}], ['spectrograph', 506, 136, 173, 258, {}], ['photo', 506, 409, 173, 467, { modes: '반전' }],
     ['pianoRoll', 43, 887, 636, 259, {}]] },
   '릴스 · Dgcn_R7zZAZ (B2 콜라주 + 블롭)': { bg: '#e8e6eb', sections: [
-    H(43, 60, 634, 62, '곡 제목'), ['photo', 42, 134, 515, 676, {}], ['liquid', 572, 134, 105, 371, {}], LED(572, 519, 105, 291, 2),
+    H(43, 60, 634, 62, '곡 제목'), ['photo', 42, 134, 515, 676, {}], ['blob', 572, 134, 105, 371, { blobMode: 'cyanLiquid' }], LED(572, 519, 105, 291, 2),
     ['pianoRoll', 42, 822, 400, 330, {}], ['stereoScope', 459, 822, 218, 194, {}], ['specLine', 459, 1033, 218, 119, { title: '' }]] },
   '릴스 · DgkR374TLsX (ORBIT-C 스테레오)': { bg: '#e8e6eb', sections: [
     H(44, 85, 633, 37, '곡 제목'), ['photo', 40, 136, 405, 450, {}], ['stereoScope', 459, 136, 220, 319, {}], ['specLine', 459, 470, 220, 117, { title: '' }],
@@ -32,13 +32,13 @@ Object.assign(PRESETS, {
     ['ridges', 43, 694, 433, 98, { title: 'FIG. HISTORY / RIDGE' }], ['liquid', 42, 808, 144, 338, {}], ['pianoRoll', 203, 806, 474, 341, { title: '03 KEYS' }]] },
   '릴스 · Df8UwjnzxRq (ORBIT-C 크롬 블롭)': { bg: '#e8e6eb', sections: [
     H(43, 95, 633, 28, '곡 제목'), ['photo', 43, 134, 304, 644, {}], ['stereoScope', 363, 134, 143, 276, {}], LED(524, 134, 152, 276, 3),
-    ['pianoRoll', 363, 422, 314, 356, { title: '02 PIANO' }], ['liquid', 56, 790, 258, 195, {}], ['specLine', 56, 998, 261, 152, { title: '07 PIANO' }],
+    ['pianoRoll', 363, 422, 314, 356, { title: '02 PIANO' }], ['blob', 56, 790, 258, 195, { blobMode: 'chrome' }], ['specLine', 56, 998, 261, 152, { title: '07 PIANO' }],
     ['waveContour', 331, 790, 337, 95, {}], ['spectrograph', 331, 905, 76, 241, {}], ['polarDial', 427, 905, 237, 240, {}]] },
   '릴스 · DgMYqLlTohN (사진 + 블롭)': { bg: '#e8e6eb', sections: [
     H(44, 80, 632, 45, '곡 제목'), ['photo', 42, 137, 418, 640, {}], ['liquid', 475, 137, 204, 321, {}], LED(475, 474, 204, 303, 3),
     ['pianoRoll', 42, 793, 513, 359, {}], ['spectrograph', 570, 793, 109, 357, {}]] },
   '릴스 · DgQOutIzdIL (검은 타이틀 컬럼)': { bg: '#e8e6eb', sections: [
-    H(44, 80, 632, 45, '곡 제목'), ['titleColumn', 42, 137, 226, 1016, { text: '消えないで', meta: "don't disappear." }], ['liquid', 283, 137, 209, 257, {}], LED(508, 137, 169, 256, 3),
+    H(44, 80, 632, 45, '곡 제목'), ['titleColumn', 42, 137, 226, 1016, { text: '消えないで', meta: "don't disappear." }], ['blob', 283, 137, 209, 257, { blobMode: 'halftoneDiamond' }], LED(508, 137, 169, 256, 3),
     ['pianoRoll', 283, 410, 394, 495, {}], ['stereoScope', 283, 921, 143, 232, {}], ['specLine', 444, 921, 233, 231, { title: '' }]] },
   '릴스 · DgR1Q8Tz9Oi (스펙트럼 상단 + 사진)': { bg: '#e8e6eb', sections: [
     H(44, 80, 632, 42, '곡 제목'), ['specLine', 44, 137, 478, 95, { title: '' }], ['waveContour', 539, 137, 138, 176, {}], ['photo', 42, 249, 482, 545, {}],
@@ -50,10 +50,10 @@ Object.assign(PRESETS, {
     ['helix', 43, 938, 207, 214, {}], ['spectrumHalftone', 267, 873, 410, 127, {}], ['arcs', 267, 1018, 410, 134, {}]] },
   '릴스 · Dgunw32z6-T (영상 + 스텝)': { bg: '#e8e6eb', sections: [
     H(44, 88, 632, 35, '곡 제목'), ['photo', 42, 136, 432, 392, {}], LED(490, 138, 186, 388, 3), ['pianoRoll', 40, 537, 637, 255, {}],
-    ['history', 42, 806, 635, 86, {}], ['stepSeq', 40, 903, 370, 244, {}], ['liquid', 427, 903, 250, 244, {}]] },
+    ['history', 42, 806, 635, 86, {}], ['stepSeq', 40, 903, 370, 244, {}], ['blob', 427, 903, 250, 244, { blobMode: 'diamondTerrain' }]] },
   '릴스 · DgBydYST3qk (콘솔 헤더)': { bg: '#e8e6eb', sections: [
     H(44, 95, 632, 28, '곡 제목'), ['deepField', 44, 138, 633, 160, {}], ['photo', 44, 314, 366, 604, { lyrics: 'still awake' }], ['thumbStrip', 44, 918, 278, 235, {}],
-    ['thumbStrip', 326, 918, 84, 235, { log: '' }], ['spectrograph', 427, 314, 250, 191, {}], ['pianoRoll', 427, 520, 250, 337, {}], ['lineGraphs', 427, 873, 250, 281, {}]] },
+    ['thumbStrip', 326, 918, 84, 235, { log: '' }], ['spectrograph', 427, 314, 250, 191, {}], ['pianoRoll', 427, 520, 250, 337, {}], ['lineGraphs', 427, 873, 250, 281, { lgMode: '5선 HIGH–LOW' }]] },
   '릴스 · Df9Ttzwxymr (캐릭터 + 리듬게임)': { bg: '#e8e6eb', sections: [
     H(43, 95, 633, 28, '곡 제목'), ['mascot', 43, 137, 223, 570, {}], ['pointCloud', 283, 138, 269, 238, {}], LED(557, 138, 119, 238, 3),
     ['stepSeq', 283, 377, 393, 111, { title: 'GRID 32 x 14', rows: 14 }], ['pianoRoll', 283, 505, 393, 318, {}], ['deepField', 56, 732, 207, 187, { accent: '#e8735a' }],
