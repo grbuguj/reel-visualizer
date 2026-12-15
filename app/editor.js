@@ -230,6 +230,18 @@ function renderProps() {
   // file helpers provided by upgrade files (MIDI for piano roll, video for video panels)
   const pick = (accept, fn) => { const fi = document.createElement('input'); fi.type = 'file'; fi.accept = accept; fi.onchange = () => fi.files[0] && fn(fi.files[0]); fi.click(); };
   if (s.type === 'pianoRoll' && typeof window.importMidiToSection === 'function') { const b = document.createElement('button'); b.textContent = '🎹 MIDI 파일 불러오기 (미래 음표 미리 보기)'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('.mid,.midi,audio/midi', async f => { try { window.importMidiToSection(s, await f.arrayBuffer()); state.delete(s.id); renderProps(); save(); toast('MIDI를 불러왔어요'); } catch (err) { toast('MIDI를 못 읽었어요: ' + err.message, true); } }); box.appendChild(b); }
+  // lyrics tidy: drop blank / decoration lines and repeated lines, pair lines as "a / b" so each stays on screen longer
+  if (s.type === 'photo' && 'lyrics' in s.props) {
+    const b = document.createElement('button'); b.textContent = '✂ 가사 정리 (두 줄씩 묶기 · 반복 줄 빼기)'; b.style.width = '100%'; b.style.marginTop = '10px';
+    b.onclick = () => {
+      const seen = new Set(); const ls = String(s.props.lyrics || '').split('\n').map(l => l.trim()).filter(l => l && /[\p{L}\p{N}]/u.test(l) && !l.includes(' / '))
+        .filter(l => { const k = l.replace(/\s+/g, ''); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (!ls.length) { toast(String(s.props.lyrics || '').includes(' / ') ? '이미 정리된 가사예요' : '가사 칸에 먼저 가사를 붙여 넣으세요'); return; }
+      const out = []; for (let i = 0; i < ls.length; i += 2) out.push(ls[i] + (ls[i + 1] ? ' / ' + ls[i + 1] : ''));
+      s.props.lyrics = out.join('\n'); state.delete(s.id); renderProps(); save(); toast(`가사 ${out.length}칸으로 정리했어요`);
+    };
+    box.appendChild(b);
+  }
   if (s.type === 'video' && typeof window.setSectionVideo === 'function') { const b = document.createElement('button'); b.className = 'primary'; b.textContent = '🎬 영상 파일 넣기'; b.style.width = '100%'; b.style.marginTop = '10px'; b.onclick = () => pick('video/*', f => { window.setSectionVideo(s, f); state.delete(s.id); renderProps(); toast('영상을 넣었어요 (영상 파일은 레이아웃 저장에 포함되지 않아요)'); }); box.appendChild(b); }
 }
 function renderPropsValues() { document.querySelectorAll('#props [data-geo]').forEach(i => { if (S.sel) i.value = Math.round(S.sel[i.dataset.geo]); }); }
