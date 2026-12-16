@@ -143,7 +143,7 @@ PRESETS['테마 · 크리스마스 (Merry Christmas)'] = { theme: '크리스마�
   ['photo', 356, 138, 320, 560, {
     srcs: [], // your own photos (Ctrl+V); Christmas mood art is available as gen:xm-window / xm-bokeh / xm-ornament / xm-gift / xm-cabin
     advance: '마디', hold: 1, order: '랜덤', modes: '원본 위주', treatMix: 0.7, glitch: 0.15, mixAmt: 0.35,
-    fxStair: true, fxSlice: false, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: false, fxMosh: false, fxMosaic: true, fxDouble: true, fxDroste: false, fxTear: false, fxMelt: false, fxMirror: false, fxCrop: true,
+    fxStair: true, fxSlice: false, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: false, fxMosh: false, fxMosaic: true, fxDouble: true, fxTear: false, fxMelt: false, fxMirror: false, fxCrop: true,
     cards: 'merry christmas | 12.25\nsilent night | all is calm\nlet it snow | wall', cardEvery: 4,
     flash: true, flashColor: '#b3262e', bigWord: 'MERRY CHRISTMAS', bigWordMode: '시작할 때 (제목)', bigWordDir: '가로', bigX: 0.5, bigY: 0.4, bigColor: '#fff4dc',
     lyrics: 'merry christmas\n메리 크리스마스\nlet it snow\n눈이 와요\nwarm lights / cold nights\nhome for the holidays\nall is calm\n12.25\n올해도 고마웠어', lyricPlace: '랜덤 위치', lyricTiming: '마디마다', lyricMax: 3, lyricSize: 22, lyricColor: '#fff4dc', typing: true, strike: false, zoomPulse: 0.01 }],
