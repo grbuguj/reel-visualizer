@@ -89,7 +89,8 @@ SECTIONS.xmasTree = {
     }
     const pal = { '레드·골드·그린': ['#ff3b3b', '#ffd36a', '#4fe08a', '#fff4dc'], '따뜻한 전구색': ['#ffcf7a', '#ffe7b0', '#ffb45a', '#fff4dc'], '파랑·하양': ['#7fb6ff', '#ffffff', '#a8d4ff', '#d8ecff'], '무지개': ['#ff4d4d', '#ffd24d', '#4dff88', '#4db8ff'] }[p.palette] || ['#ff3b3b', '#ffd36a', '#4fe08a', '#fff4dc'];
     // levels per bulb from the spectrum (bottom bass -> top treble), auto-ranged
-    const dbs = st.bulbs.map(b => specDbAt(logFreq(1 - b.band, 60, 9000)));
+    const dbs = st.bulbs.map(b => { const d = specDbAt(logFreq(1 - b.band, 60, 9000)); return Number.isFinite(d) ? Math.max(-140, d) : -140; }); // silence reads as -Infinity
+    if (!Number.isFinite(st.ref)) st.ref = undefined;
     const lv = adaptN(st, dbs, 42);
     if (run) for (const ht of A.newHits || []) { const n = ht.band === 'LOW' ? 6 : 3; for (let k = 0; k < n; k++) { const b = st.bulbs[Math.floor(Math.random() * N)]; b.kick = 1; } }
     // garland line
@@ -98,7 +99,7 @@ SECTIONS.xmasTree = {
     st.bulbs.forEach((b, i) => {
       b.kick *= 0.9;
       const tw = 0.5 + 0.5 * Math.sin(t * 3 + b.phase);
-      const e = clamp((run ? lv[i] : 0.25) * 1.1 + b.kick * 0.8 + tw * 0.15 * p.twinkle, 0.08, 1.4);
+      const e = clamp((run && Number.isFinite(lv[i]) ? lv[i] : 0.25) * 1.1 + b.kick * 0.8 + tw * 0.15 * p.twinkle, 0.08, 1.4);
       const c = pal[b.col]; const r = 2.2 + e * 2.2;
       const gl = g.createRadialGradient(b.bx, b.by, 0, b.bx, b.by, r * 5); gl.addColorStop(0, c); gl.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalAlpha = clamp(e * 0.55, 0.05, 0.75); g.fillStyle = gl; g.fillRect(b.bx - r * 5, b.by - r * 5, r * 10, r * 10);
@@ -142,8 +143,7 @@ PRESETS['테마 · 크리스마스 (Merry Christmas)'] = { theme: '크리스마�
   ['photo', 356, 138, 320, 560, {
     srcs: [], // your own photos (Ctrl+V); Christmas mood art is available as gen:xm-window / xm-bokeh / xm-ornament / xm-gift / xm-cabin
     advance: '마디', hold: 1, order: '랜덤', modes: '원본 위주', treatMix: 0.7, glitch: 0.15, mixAmt: 0.35,
-    fxStair: true, fxSlice: false, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: false, fxInk: false,
-    fxShatter: false, fxMosh: false, fxMosaic: true, fxDouble: true, fxMask: true, fxDroste: false, fxTear: false, fxMelt: false, fxMirror: false, fxCrop: true,
+    fxStair: true, fxSlice: false, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: false, fxMosh: false, fxMosaic: true, fxDouble: true, fxDroste: false, fxTear: false, fxMelt: false, fxMirror: false, fxCrop: true,
     cards: 'merry christmas | 12.25\nsilent night | all is calm\nlet it snow | wall', cardEvery: 4,
     flash: true, flashColor: '#b3262e', bigWord: 'MERRY CHRISTMAS', bigWordMode: '시작할 때 (제목)', bigWordDir: '가로', bigX: 0.5, bigY: 0.4, bigColor: '#fff4dc',
     lyrics: 'merry christmas\n메리 크리스마스\nlet it snow\n눈이 와요\nwarm lights / cold nights\nhome for the holidays\nall is calm\n12.25\n올해도 고마웠어', lyricPlace: '랜덤 위치', lyricTiming: '마디마다', lyricMax: 3, lyricSize: 22, lyricColor: '#fff4dc', typing: true, strike: false, zoomPulse: 0.01 }],

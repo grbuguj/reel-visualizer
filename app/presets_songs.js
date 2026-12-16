@@ -10,7 +10,7 @@ Object.assign(PRESETS, {
     ['photo', 44, 138, 400, 560, {
       srcs: ['gen:wte-dusk-sea', 'gen:wte-clouds', 'gen:wte-window', 'gen:wte-tide', 'gen:wte-bokeh'],
       advance: '2마디', hold: 1.5, modes: '원본', duoColor: '#9db8d6', glitch: 0.2,
-      fxStair: true, fxSlice: true, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: true, fxInk: false,
+      fxStair: true, fxSlice: true, fxStrips: false, fxSmear: true, fxBlocks: false, fxRgb: false, fxScan: true,
       cards: 'love. | 사랑으로\n0.1 flaws and all. | wave to earth\nwith love, slowly | wall', cardEvery: 3,
       flash: true, flashColor: '#5d7aa3', bigWord: '사랑으로', order: '랜덤', bigWordMode: '시작할 때 (제목)', bigWordDir: '세로', bigX: 0.78, bigY: 0.08, lyrics: '', lyricSize: 24, lyricColor: '#fffaf0', typing: true, strike: false, zoomPulse: 0.01 }],
     ['textStorm', 456, 138, 220, 560, { lyrics: '', lyricOrder: '순서대로', lyricUnit: '줄', lyricEvery: '마디', lyricSize: 20, textScale: 1.6, noise: 0.25,
@@ -30,7 +30,7 @@ Object.assign(PRESETS, {
     ['photo', 176, 138, 500, 520, {
       srcs: ['gen:af-snow-night', 'gen:af-frost-window', 'gen:af-city-lights', 'gen:af-ice', 'gen:af-tv-room'],
       advance: 'LOW 타격', hold: 0.9, modes: '원본 위주', duoColor: '#8fb3ff', glitch: 0.55,
-      fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: false, fxRgb: true, fxScan: true, fxInk: true,
+      fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: false, fxRgb: true, fxScan: true,
       cards: 'Antifreeze | 검정치마 / 201\n201 | 2008\nfrozen | wall\n얼지 않게 | antifreeze', cardEvery: 4,
       flash: true, flashColor: '#0b1020', bigWord: 'ANTIFREEZE', order: '랜덤', bigWordMode: '시작할 때 (제목)', bigWordDir: '가로', bigX: 0.5, bigY: 0.42, lyrics: '', lyricSize: 24, lyricColor: '#ffffff', typing: true, strike: true }],
     ['stereoScope', 176, 672, 240, 240, { dot: '#8fb3ff' }],

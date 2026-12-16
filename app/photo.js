@@ -107,15 +107,8 @@ function phTreat(cg, w, h, mode, duoColor, mix = 1) {
 // draw a 2x scene canvas using base-unit coordinates (3-, 5- and 9-argument forms)
 function phDI(g, im, ...a) { const k = im._k || 1; if (a.length === 2) return g.drawImage(im, a[0], a[1], im.width / k, im.height / k); if (a.length === 8) return g.drawImage(im, a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], a[5], a[6], a[7]); return g.drawImage(im, ...a); }
 // ================= photo mixing effects =================
-function phMakeShatter(from, t0) {
-  const cols = 5, rows = 8, P = [];
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const edge = i === 0 || j === 0 || i === cols || j === rows; P.push([(i + (edge ? 0 : rnd(-0.4, 0.4))) / cols, (j + (edge ? 0 : rnd(-0.4, 0.4))) / rows]); }
-  const sh = []; const at = (i, j) => P[j * (cols + 1) + i];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); const tris = rnd() < 0.5 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]; for (const t of tris) { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3; sh.push({ t, cx, cy, vx: (cx - 0.5) * rnd(0.6, 1.6), vy: (cy - 0.45) * rnd(0.6, 1.6) + rnd(0.1, 0.5), vr: rnd(-1.6, 1.6), delay: rnd(0, 0.12) }); } }
-  return { from, start: t0, dur: 0.55, sh };
-}
 function phMix(g, s, st, p, list, img, x, y, w, h) {
-  const amt = p.mixAmt ?? 0.6; if (amt <= 0) { st.mx = []; st.shatter = null; return; }
+  const amt = p.mixAmt ?? 0.6; if (amt <= 0) { st.mx = []; return; }
   const beat = 60 / Math.max(60, A.bpm || 120);
   const imgsIdx = list.map((l, i) => l.kind === 'img' ? i : -1).filter(i => i >= 0);
   const cachedIdx = imgsIdx.filter(i => st.cache && st.cache.has(list[i].key) && i !== st.idx);
@@ -124,7 +117,7 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
   st.mx = st.mx || [];
   // triggers
   const kinds = []; if (p.fxMosaic) kinds.push('mosaic'); if (p.fxTear) kinds.push('tear'); if (p.fxDouble) kinds.push('double'); if (p.fxMelt) kinds.push('melt');
-  if (p.fxMask) kinds.push('mask'); if (p.fxMirror) kinds.push('mirror'); if (p.fxMosh) kinds.push('mosh'); if (p.fxCrop) kinds.push('crop'); if (p.fxDroste) kinds.push('droste');
+ if (p.fxMirror) kinds.push('mirror'); if (p.fxMosh) kinds.push('mosh'); if (p.fxCrop) kinds.push('crop'); if (p.fxDroste) kinds.push('droste');
   if (kinds.length && A.running) for (const ht of A.newHits) {
     if (st.mx.length >= 2) break;
     const strong = A.bigHit || ht.strength > 1.6;
@@ -165,16 +158,6 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
         for (let i = 0; i < n; i++) { const cx = R0() * w, cw = 3 + R0() * 34, y0 = h * (0.15 + R0() * 0.6), len = (h - y0) * Math.min(1, k * 1.6) * (0.4 + R0() * 0.6); const src = R0() < 0.3 ? alt : img; phDI(g, src, Math.min(cx, w - cw), y0, cw, 1, x + cx, y + y0, cw, len); }
         break;
       }
-      case 'mask': { // another picture through a growing shape window
-        const cx = x + w * (0.25 + R0() * 0.5), cy = y + h * (0.25 + R0() * 0.5), e = 1 - Math.pow(1 - Math.min(1, k * 1.4), 3), rr = Math.max(w, h) * (0.15 + 0.45 * e);
-        g.beginPath();
-        if (f.v === 0) g.arc(cx, cy, rr, 0, Math.PI * 2);
-        else if (f.v === 1) { g.moveTo(cx, cy - rr); g.lineTo(cx + rr, cy); g.lineTo(cx, cy + rr); g.lineTo(cx - rr, cy); g.closePath(); }
-        else if (f.v === 2) g.rect(x, cy - rr * 0.35, w, rr * 0.7);
-        else g.rect(cx - rr * 0.5, y, rr, h);
-        g.save(); g.clip(); phDI(g, alt, x, y, w, h); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke();
-        break;
-      }
       case 'mirror': { // left half folded onto the right (or quad)
         g.save(); g.translate(x + w, y); g.scale(-1, 1); phDI(g, img, 0, 0, w / 2, h, 0, 0, w / 2, h); g.restore();
         if (f.v >= 2) { g.save(); g.translate(x, y + h); g.scale(1, -1); phDI(g, g.canvas === img ? img : img, 0, 0, w, h / 2, 0, 0, w, h / 2); g.restore(); }
@@ -200,21 +183,6 @@ function phMix(g, s, st, p, list, img, x, y, w, h) {
       }
     }
     g.restore();
-  }
-  // shatter transition: previous picture breaks into flying shards over the new one
-  if (st.shatter) {
-    const sh = st.shatter, k = (A.t - sh.start) / sh.dur, old = sceneOf(sh.from);
-    if (k >= 1 || !old) st.shatter = null; else {
-      for (const t of sh.sh) {
-        const kk = Math.max(0, (k - t.delay) / (1 - t.delay)), e = kk * kk; const ox = t.vx * e * w * 0.9, oy = t.vy * e * h * 0.9 + e * e * h * 0.4;
-        g.save(); g.globalAlpha = 1 - Math.max(0, (kk - 0.6) / 0.4);
-        const cx = x + t.cx * w, cy = y + t.cy * h; g.translate(cx + ox, cy + oy); g.rotate(t.vr * e); g.translate(-cx, -cy);
-        g.beginPath(); g.moveTo(x + t.t[0][0] * w, y + t.t[0][1] * h); g.lineTo(x + t.t[1][0] * w, y + t.t[1][1] * h); g.lineTo(x + t.t[2][0] * w, y + t.t[2][1] * h); g.closePath();
-        g.save(); g.clip(); { const xs = t.t.map(q => q[0] * w), ys = t.t.map(q => q[1] * h); const bx = Math.max(0, Math.min(...xs) - 1), by = Math.max(0, Math.min(...ys) - 1), bw = Math.min(w, Math.max(...xs) + 1) - bx, bh = Math.min(h, Math.max(...ys) + 1) - by; if (bw > 0 && bh > 0) phDI(g, old, bx, by, bw, bh, x + bx, y + by, bw, bh); } g.restore();
-        if (kk < 0.5) { g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - kk * 2)})`; g.lineWidth = 0.8; g.stroke(); }
-        g.restore();
-      }
-    }
   }
 }
 function hexRgb(h) { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -327,8 +295,8 @@ SECTIONS.photo = {
   defaults: {
     srcs: [], advance: 'LOW 타격', hold: 0.6, order: '순서대로',
     modes: '원본 위주', treatMix: 0.7, duoColor: '#90a8fc',
-    fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: true, fxRgb: true, fxScan: true, fxInk: true, glitch: 0.6,
-    mixAmt: 0.6, fxShatter: true, fxMosaic: true, fxTear: true, fxDouble: true, fxMelt: true, fxMask: true, fxMirror: true, fxMosh: true, fxCrop: true, fxDroste: true,
+    fxStair: true, fxSlice: true, fxStrips: true, fxSmear: true, fxBlocks: true, fxRgb: true, fxScan: true, glitch: 0.6,
+    mixAmt: 0.6, fxMosaic: true, fxTear: true, fxDouble: true, fxMelt: true, fxMirror: true, fxMosh: true, fxCrop: true, fxDroste: true,
     cards: '消えないで | don\'t disappear / きえないで\ndo you remember? | 02\ni\'ll wait here. | wall\n圏外 | out of range\n終電 | the last train', cardEvery: 4, cardMax: 2, cardGap: 12, flashMax: 2, flashGap: 12, cardOnImage: true, flashOnImage: true,
     flash: true, flashColor: '#244854', bigWord: 'NOT-だ', bigWordMode: '시작할 때 (제목)', bigWordSec: 2, bigWordDir: '세로', bigX: 0.7, bigY: 0.1, bigScale: 1, bigColor: '#eef3f3',
     lyrics: '', lyricSize: 26, lyricColor: '#ffffff', lyricPlace: '랜덤 위치', lyricTiming: '마디마다', lyricPick: '랜덤', lyricMax: 3, lyricBurst: 1, lyricEvery: 1, lyricLife: 0, lyricX: 0.03, lyricY: 0.58, cardX: 0.5, cardY: 0.5, typing: true, strike: true,
@@ -385,9 +353,7 @@ SECTIONS.photo = {
           st.cardCount = (st.cardCount || 0) + 1; st.lastCard = A.t;
         }
       }
-      if (p.fxShatter && list[prev] && list[prev].kind === 'img' && rnd() < p.mixAmt * 0.45) st.shatter = phMakeShatter(prev, A.t);
-      else if (p.fxStair && rnd() < 0.35) st.trans = { from: prev, start: A.t, dur: 0.2, seed: Math.floor(rnd(1e6)) };
-      if (p.fxInk && rnd() < 0.08) st.ink = { start: A.t, dur: 2.3, seed: Math.floor(rnd(1e6)) };
+      if (p.fxStair && rnd() < 0.35) st.trans = { from: prev, start: A.t, dur: 0.2, seed: Math.floor(rnd(1e6)) };
     }
     const scene = list.length ? list[st.idx % list.length] : null;
     const img = scene ? phScene(s, st, scene, w, h) : null;
@@ -424,13 +390,6 @@ SECTIONS.photo = {
     // ---- RGB split on strong flux ----
     const split = p.fxRgb && img ? clamp(A.flux.ALL * 30 * p.glitch, 0, 6) : 0;
     if (split > 0.8) { g.globalAlpha = 0.45; g.globalCompositeOperation = 'screen'; phDI(g, img, x + split, y); g.globalCompositeOperation = 'multiply'; phDI(g, img, x - split, y); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    // ---- ink spread (8 px black blocks grow over ~2.3 s, then recede) ----
-    if (st.ink) {
-      const k = (A.t - st.ink.start) / st.ink.dur; if (k >= 1) st.ink = null; else {
-        const cov = k < 0.75 ? k / 0.75 : 1 - (k - 0.75) / 0.25; const B = 8, R = hashRand(st.ink.seed); g.fillStyle = '#0b0b0d';
-        for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) { const n = R() * 0.35 + (Math.abs(bx / w - 0.5) + Math.abs(by / h - 0.6)) * 0.65; if (n < cov * 0.9) g.fillRect(x + bx, y + by, B, B); }
-      }
-    }
     // ---- inversion flash on big hits (first one guaranteed, later ones 30%) ----
     st.flashUntil = st.flashUntil || 0;
     // ---- title card as text over the current photo (fades in/out, ~1.2 s) ----
@@ -532,13 +491,13 @@ SECTIONS.photo = {
 Object.assign(PROP_UI, {
   srcs: 'images', advance: ['LOW 타격', '모든 타격', '마디', '2마디', '1초', '2초', '4초'], hold: [0.1, 5, 0.1], order: ['순서대로', '랜덤'],
   modes: ['원본 위주', '감성 필름 세트', '그래픽 세트', '랜덤 (전부)', '랜덤', ...Object.values(PH_LOOKS)], treatMix: [0, 1, 0.05], duoColor: 'color',
-  mixAmt: [0, 1, 0.05], fxShatter: 'bool', fxMosaic: 'bool', fxTear: 'bool', fxDouble: 'bool', fxMelt: 'bool', fxMask: 'bool', fxMirror: 'bool', fxMosh: 'bool', fxCrop: 'bool', fxDroste: 'bool', fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool', fxInk: 'bool',
+  mixAmt: [0, 1, 0.05], fxMosaic: 'bool', fxTear: 'bool', fxDouble: 'bool', fxMelt: 'bool', fxMirror: 'bool', fxMosh: 'bool', fxCrop: 'bool', fxDroste: 'bool', fxStair: 'bool', fxSlice: 'bool', fxStrips: 'bool', fxSmear: 'bool', fxBlocks: 'bool', fxRgb: 'bool', fxScan: 'bool',
   cards: 'textarea', bigWordMode: ['시작할 때 (제목)', '큰 타격 때'], bigWordSec: [0.5, 8, 0.1], bigWordDir: ['세로', '가로'], bigX: [0, 1, 0.01], bigY: [0, 1, 0.01], bigScale: [0.3, 2, 0.05], bigColor: 'color', lyricPlace: ['랜덤 위치', '고정 위치'], lyricPick: ['랜덤', '순서대로'], lyricMax: [1, 10, 1], lyricBurst: [1, 5, 1], lyricEvery: [0.1, 10, 0.1], lyricLife: [0, 20, 0.1], lyricTiming: ['마디마다', '2마디마다', '박자마다', '2초', '3초', '직접 (초)', '사진 넘길 때'], lyricX: [0, 1, 0.01], lyricY: [0, 1, 0.01], cardX: [0, 1, 0.01], cardY: [0, 1, 0.01], cardEvery: [0, 20, 1], cardMax: [0, 20, 1], cardGap: [0, 60, 1], flashMax: [0, 20, 1], flashGap: [0, 60, 1], cardOnImage: 'bool', flashOnImage: 'bool', typing: 'bool', strike: 'bool',
 });
 Object.assign(PROP_LABEL, {
   srcs: '이미지들', advance: '넘기는 때', hold: '최소 유지(초)', order: '넘기는 순서', modes: '이미지 색 처리', treatMix: '색 처리 세기 (0=원본)', duoColor: '듀오톤 색',
-  mixAmt: '섞기·부수기 세기', fxShatter: '유리처럼 부서지며 전환', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
-  fxMelt: '세로로 녹아내리기', fxMask: '도형 창으로 다른 사진', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
-  fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인', fxInk: '잉크 번짐',
+  mixAmt: '섞기·부수기 세기', fxMosaic: '사진 모자이크 콜라주', fxTear: '가로로 찢어 섞기', fxDouble: '이중 노출 겹치기',
+  fxMelt: '세로로 녹아내리기', fxMirror: '거울 대칭', fxMosh: '데이터모시 블록', fxCrop: '확 잘라 클로즈업', fxDroste: '액자 속 액자 반복',
+  fxStair: '계단 픽셀 전환', fxSlice: '가로 슬라이스', fxStrips: '세로 띠 섞기', fxSmear: '가로 번짐', fxBlocks: '청록 블록', fxRgb: 'RGB 분리', fxScan: '스캔라인',
   cards: '타이틀 카드', bigWordMode: '큰 글자 나오는 때', bigWordSec: '시작 큰 글자 보이는 시간(초)', bigWordDir: '큰 글자 방향', bigX: '큰 글자 가로 위치', bigY: '큰 글자 세로 위치', bigScale: '큰 글자 크기', bigColor: '큰 글자 색', lyricPlace: '가사 위치 방식', lyricPick: '가사 줄 고르는 순서', lyricMax: '화면에 최대 몇 줄', lyricBurst: '한 번에 뜨는 줄 수', lyricEvery: '뜨는 간격(초) — 「직접」일 때', lyricLife: '한 줄 머무는 시간(초, 0=자동)', lyricTiming: '가사 바뀌는 때', lyricX: '가사 가로 위치 (고정일 때)', lyricY: '가사 세로 위치 (고정일 때)', cardX: '카드 가로 위치', cardY: '카드 세로 위치', cardEvery: '카드 간격(장)', cardMax: '카드 최대 횟수 (0=제한 없음)', cardGap: '카드 사이 최소 초', flashMax: '플래시 최대 횟수 (0=제한 없음)', flashGap: '플래시 사이 최소 초', cardOnImage: '카드 글자만 사진 위에', flashOnImage: '플래시 글자만 사진 위에', typing: '타자 효과', strike: '취소선 단어', lyrics: '가사·문구 (한 줄에 하나)',
 });
