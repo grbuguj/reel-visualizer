@@ -315,7 +315,7 @@ function themeColor(th, hex, slot) {
   if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
   const k = S.theme + hex + slot; let v = THEME_CACHE.get(k); if (v) return v;
   const [, s, l] = hexToHsl(hex);
-  v = s < 0.12 ? hslToHex(th.neutral, Math.min(0.25, s + 0.08), l) : hslToHex(th.hues[slot % th.hues.length], clamp(s * th.sat, 0.25, 0.85), l);
+  v = s < 0.12 || l > 0.86 ? hslToHex(th.neutral, Math.min(0.25, s * 0.5 + 0.08), l) : hslToHex(th.hues[slot % th.hues.length], clamp(s * th.sat, 0.25, 0.85), l);
   THEME_CACHE.set(k, v); return v;
 }
 function themed(s) {
